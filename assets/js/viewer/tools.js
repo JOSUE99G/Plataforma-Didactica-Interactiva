@@ -40,11 +40,16 @@ export function encuadrarRobot(objeto, direccion) {
 
   // Incluir también los cubos de la práctica en el encuadre,
   // para que la rejilla inicial no quede fuera de la vista.
-  scene.traverse((obj) => {
-    if (obj.isMesh && obj.name.startsWith("cubo_")) {
-      box.union(new THREE.Box3().setFromObject(obj));
-    }
-  });
+  // Excepción: en el visor embebido de MATLAB el marco es bajo y
+  // los cubos achican al robot; ahí se encuadra solo el robot.
+  const esEmbebido = document.documentElement.classList.contains("embebido");
+  if (!esEmbebido) {
+    scene.traverse((obj) => {
+      if (obj.isMesh && obj.name.startsWith("cubo_")) {
+        box.union(new THREE.Box3().setFromObject(obj));
+      }
+    });
+  }
 
   const esfera = box.getBoundingSphere(new THREE.Sphere());
   const centro = esfera.center;

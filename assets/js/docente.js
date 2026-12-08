@@ -205,6 +205,21 @@ async function cargarCursosYSolicitudes() {
   });
 }
 
+function mensajeErrorFirestore(e) {
+  const msg = String(e?.message || e);
+  if (/permission|insufficient/i.test(msg)) {
+    return (
+      "Firebase denegó el permiso (reglas de Firestore).\n\n" +
+      "Solución: publica las reglas del archivo firestore.rules del " +
+      "repositorio en Firebase Console > Firestore Database > Reglas " +
+      "(pegar todo el contenido y Publicar).\n\n" +
+      "O usa el servidor del laboratorio (iniciar-laboratorio.bat), " +
+      "donde no se necesita Firebase y esto no ocurre."
+    );
+  }
+  return "❌ " + msg;
+}
+
 async function conectarCursoEInscripciones() {
   await esperarModo();
   const uid = await esperarSesion();
@@ -231,7 +246,7 @@ async function conectarCursoEInscripciones() {
         seleccionar("claveCurso").value = "";
         await cargarCursosYSolicitudes();
       } catch (e) {
-        alert("❌ " + e.message);
+        alert(mensajeErrorFirestore(e));
       }
     });
   }
@@ -251,7 +266,7 @@ async function conectarCursoEInscripciones() {
         .set({ estado: admitir ? "activo" : "rechazado" }, { merge: true });
       await cargarCursosYSolicitudes();
     } catch (err) {
-      alert("No se pudo actualizar: " + err.message);
+      alert("No se pudo actualizar: " + mensajeErrorFirestore(err));
       btn.disabled = false;
       btn.textContent = admitir ? "Admitir" : "Rechazar";
     }

@@ -226,6 +226,8 @@
 
                 <h3>🦾 Simulación 3D</h3>
 
+                <span id="poseMatlab" class="pose-matlab" title="Pose actual del efector (origen J4) en coordenadas Dobot">X: — · Y: — · Z: — mm</span>
+
                 <button id="btnToggleViewer" title="Mostrar/ocultar visor">◀ ▶</button>
 
             </div>
@@ -234,11 +236,13 @@
                 id="robot3DFrame"
                 src="visualizador.html?embebido=1"
                 title="Simulación 3D del robot"
-                style="width:100%;height:100%;min-height:620px;border:none;border-radius:10px;">
+                style="width:100%;height:100%;border:none;">
             </iframe>
 
             <p class="info-dims">
-                El robot responde a cada comando magician.* de tu script.
+                El robot responde a cada comando <code>magician.*</code> de tu script.
+                Coordenadas Dobot: <strong>X</strong> frente · <strong>Y</strong> izquierda · <strong>Z</strong> altura.
+                Ejemplo: <code>ptp(200, 0, 150, 0)</code> = 200 mm al frente, centrado, a 150 mm sobre la mesa.
             </p>
 
         </aside>

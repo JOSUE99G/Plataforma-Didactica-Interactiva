@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// ============================================================
+// Reglas de Firestore — Plataforma Didáctica (Magician Lite)
+// Publicar en: Firebase Console > Firestore Database > Reglas
+// (pegar este contenido completo y pulsar Publicar), o con
+// Firebase CLI:  firebase deploy --only firestore:rules
+//
+// Sin estas reglas, la colección "cursos" deniega la escritura
+// con "Missing or insufficient permissions" al crear un curso
+// desde el panel docente en GitHub Pages.
+// En el servidor local del laboratorio NO hacen falta.
+// ============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esDocente() {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.get("rol", "") == "docente";
+    }
+
+    // Perfil y subcolecciones del usuario (evaluaciones, logros,
+    // archivos MATLAB, ruta...): lee quien tenga sesión; escribe
+    // el dueño, o un docente (admisión de estudiantes, desbloqueos).
+    match /usuarios/{uid}/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null &&
+        (request.auth.uid == uid || esDocente());
+    }
+
+    // Resumen para el panel docente: cada estudiante escribe el suyo;
+    // solo un docente lee los de toda la clase.
+    match /clase/{uid} {
+      allow read: if esDocente();
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Cursos: cualquier usuario con sesión puede leerlos (el
+    // estudiante valida código + clave al inscribirse); solo un
+    // docente puede crearlos o modificarlos.
+    match /cursos/{codigo} {
+      allow read: if request.auth != null;
+      allow write: if esDocente();
+    }
+
+    // Todo lo demás: denegado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -431,8 +431,12 @@ iniciarSlidersArt();
     const dobot = montarDobot();
 
     // Encuadre inicial completo (no recorta cabeza ni codo),
-    // válido también dentro del iframe de MATLAB.
+    // válido también dentro del iframe de MATLAB. Se repite al
+    // cargar la ventana y a los 700 ms: en el iframe el tamaño
+    // final del recuadro se estabiliza después del primer frame.
     requestAnimationFrame(() => encuadrarRobot(dobot.grupo));
+    window.addEventListener("load", () => encuadrarRobot(dobot.grupo));
+    setTimeout(() => encuadrarRobot(dobot.grupo), 700);
 
     // Sliders activos al momento
     generarSlidersDesdeConfig();

@@ -82,6 +82,7 @@ opera sin internet (verificado: íconos, gráficos y 3D incluidos).
 | Otra PC no abre la dirección IP | Firewall de Windows o redes distintas | Permitir Node.js en el firewall la primera vez; verificar misma red Wi-Fi/LAN |
 | Los estudiantes no ven el robot 3D | WebGL desactivado en el navegador | Usar Chrome/Edge actualizados; el resto de la plataforma sigue funcionando |
 | Se olvidó la contraseña de un estudiante | — | El docente edita el JSON (campo `password` es hash; mejor: borrar el usuario del JSON y pedirle registrarse de nuevo) |
+| "Missing or insufficient permissions" al crear el curso en GitHub Pages | Las reglas de Firestore del proyecto no incluyen la colección `cursos` | Publicar `firestore.rules` del repo: Firebase Console → Firestore Database → Reglas → pegar todo el contenido → Publicar. O usar este servidor local, donde no aplica Firebase |
 
 ## Seguridad (ámbito del laboratorio)
 

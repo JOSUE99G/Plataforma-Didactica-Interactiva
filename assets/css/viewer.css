@@ -477,6 +477,14 @@ html.embebido .main-content{
 html.embebido .viewer-layout{
     grid-template-columns:1fr;
     gap:0;
+    /* Sin esto el layout alto-fijo recorta el lienzo al alto
+       del marco (~110px) y el robot queda fuera de vista */
+    height:100%;
+}
+
+html.embebido .viewer-section{
+    height:100vh;
+    padding:0;
 }
 
 html.embebido .viewer-panel{

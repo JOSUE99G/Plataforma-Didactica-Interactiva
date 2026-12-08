@@ -8,7 +8,8 @@ MATLAB ONLINE
 
     flex-direction:column;
 
-    height:calc(100vh - 95px);
+    height:calc(100dvh - 125px);
+    min-height:480px;
 
     background:#f3f5f7;
 
@@ -73,15 +74,26 @@ AREA PRINCIPAL: MATLAB 50% | VISOR 3D 50%
 .matlab-workspace{
 
     flex:1;
+    min-height:0;
 
     display:grid;
 
-    /* Explorador | Editor | Visor 3D a media pantalla */
-    grid-template-columns:220px 1fr 1fr;
+    /* Áreas explícitas: Archivos | Editor | Workspace (arriba)
+       + Visor 3D embebido siempre visible junto al editor */
+    grid-template-columns:210px minmax(0,1fr) minmax(0,1.05fr);
+    grid-template-rows:minmax(64px,13%) minmax(0,1fr);
+    grid-template-areas:
+        "files editor side"
+        "files editor viewer";
 
     overflow:hidden;
 
 }
+
+.matlab-files{ grid-area:files; }
+.matlab-editor{ grid-area:editor; min-width:0; }
+.matlab-side{ grid-area:side; min-height:0; }
+.matlab-viewer3d{ grid-area:viewer; min-height:0; }
 
 /*======================================
 EXPLORADOR
@@ -278,15 +290,31 @@ PANEL DERECHO (workspace + visor 3D)
 #robot3DFrame{
 
     flex:1;
+    min-height:0;
 
     width:100%;
-
-    min-height:620px;
+    height:100%;
 
     border:none;
 
     border-radius:10px;
 
+}
+
+.pose-matlab{
+    flex:1;
+    text-align:center;
+    font-family:Consolas, monospace;
+    font-size:12.5px;
+    font-weight:700;
+    color:#0c2d69;
+    background:#eef3fb;
+    border:1px solid #dbe4f2;
+    border-radius:8px;
+    padding:5px 8px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
 }
 
 .matlab-viewer3d .info-dims{
@@ -302,7 +330,10 @@ PANEL DERECHO (workspace + visor 3D)
 /* Modo visor oculto: el editor recupera el espacio */
 .matlab-workspace.viewer-oculto{
 
-    grid-template-columns:220px 1fr 0;
+    grid-template-columns:210px minmax(0,1fr) 0;
+    grid-template-areas:
+        "files editor side"
+        "files editor side";
 
 }
 
@@ -312,17 +343,47 @@ PANEL DERECHO (workspace + visor 3D)
 
 }
 
-/* Responsive: visor abajo en pantallas pequeñas */
+/* Responsive: en celular/tablet el visor va justo bajo el
+   editor (visible al ejecutar) y todo fluye con scroll */
 @media (max-width: 1100px){
+
+    .matlab-container{
+        height:auto;
+        min-height:0;
+        overflow:visible;
+    }
 
     .matlab-workspace{
 
         grid-template-columns:1fr;
+        grid-template-rows:auto 340px 320px auto;
+        grid-template-areas:
+            "files"
+            "editor"
+            "viewer"
+            "side";
 
-        grid-template-rows:auto auto 400px;
+        overflow:visible;
 
-        overflow-y:auto;
+    }
 
+    .matlab-workspace.viewer-oculto{
+        grid-template-rows:auto 340px auto;
+        grid-template-areas:
+            "files"
+            "editor"
+            "side";
+    }
+
+    .matlab-files{
+        max-height:160px;
+        border-right:none;
+        border-bottom:1px solid #d8d8d8;
+    }
+
+    .matlab-side{
+        border-left:none;
+        border-top:1px solid #d8d8d8;
     }
 
     .matlab-viewer3d{
@@ -331,14 +392,46 @@ PANEL DERECHO (workspace + visor 3D)
 
         border-top:1px solid #d8d8d8;
 
-        min-height:400px;
-
     }
 
     #robot3DFrame{
 
-        min-height:340px;
+        min-height:0;
 
+    }
+
+    .matlab-ribbon{
+        flex-wrap:nowrap;
+    }
+
+}
+
+/* En escritorio la leyenda de coordenadas cede su alto al visor
+   (la pose ya se lee en el encabezado); en móvil se mantiene. */
+@media (min-width: 1101px){
+    .matlab-viewer3d .info-dims{
+        display:none;
+    }
+}
+
+/* Celular: la pose ocupa su propia línea bajo el título del visor */
+@media (max-width: 640px){
+
+    .viewer3d-header{
+        flex-wrap:wrap;
+    }
+
+    .pose-matlab{
+        order:3;
+        flex-basis:100%;
+    }
+
+    .matlab-intro{
+        flex-wrap:wrap;
+    }
+
+    .matlab-intro a{
+        margin-left:0;
     }
 
 }
@@ -668,6 +761,10 @@ CONSOLA
 .matlab-container{
     border:1px solid #dbe4f2;
     border-radius:16px;
+}
+
+.matlab-console{
+    height:150px;
 }
 
 /* Sin desbordes en pantallas angostas */

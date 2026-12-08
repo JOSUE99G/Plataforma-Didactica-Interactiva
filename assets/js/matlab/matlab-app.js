@@ -24,6 +24,8 @@ import {
   registrarInsigniaMatlab,
 } from "../logros.js";
 
+import { angulosACartesiano } from "../kinematics.js";
+
 /* ============================================================
    REFERENCIAS DOM
    ============================================================ */
@@ -73,7 +75,9 @@ if (editor) {
 const robot = new RobotVirtual();
 
 // Puente hacia el visor 3D embebido (iframe):
-// cada pose calculada por el RobotVirtual se reenvía al iframe.
+// cada pose calculada por el RobotVirtual se reenvía al iframe
+// y se muestra en coordenadas Dobot junto al visor, para que
+// el estudiante relacione comando ↔ pose al instante.
 robot.onPose = (pose) => {
 
   const frame = document.getElementById("robot3DFrame");
@@ -88,7 +92,16 @@ robot.onPose = (pose) => {
 
   }
 
+  const poseEl = document.getElementById("poseMatlab");
+  if (poseEl) {
+    const p = angulosACartesiano(pose);
+    poseEl.textContent = `X: ${Math.round(p.x)} · Y: ${Math.round(p.y)} · Z: ${Math.round(p.z)} mm`;
+  }
+
 };
+
+// Mostrar la pose HOME desde que abre el laboratorio
+robot.onPose(robot.pos);
 
 let interprete = null;
 

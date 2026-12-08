@@ -2083,3 +2083,44 @@ body{
     margin-top:6px;
     line-height:1.55;
 }
+
+/* ============================================================
+   MÓVIL (≤640px): tablas con scroll, controles compactos
+   ============================================================ */
+
+@media (max-width: 640px){
+
+    .main-content{
+        padding:16px;
+    }
+
+    .hero-text h1{
+        font-size:32px;
+    }
+
+    .page-header h1{
+        font-size:26px;
+    }
+
+    /* El ancho completo al 100% no debe romper grupos de botones */
+    .rol-tab,
+    .btn-solicitud,
+    .btn-desbloqueo{
+        width:auto;
+    }
+
+    /* Tablas desplazables en pantallas chicas */
+    .tablaNotas,
+    .tabla-resultados,
+    .workspace-box table{
+        display:block;
+        overflow-x:auto;
+        -webkit-overflow-scrolling:touch;
+    }
+
+    input,
+    select,
+    textarea{
+        font-size:16px; /* evita zoom automático en iOS al enfocar */
+    }
+}
