@@ -7,7 +7,7 @@
      suelta y reposa sobre la mesa (gravedad simple).
    ============================================================ */
 
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 import { scene } from "./scene.js";
 
@@ -28,10 +28,40 @@ let garraPivotes = null; // { izquierda, derecha }
 const COLORES = [0xe53935, 0x1e88e5, 0x43a047, 0xfdd835, 0x8e24aa];
 
 /**
- * Genera cubitos aleatorios sobre el área de trabajo.
+ * Posiciones ORGANIZADAS al frente-derecha del robot, en
+ * coordenadas Dobot [x, y] (y negativa = lado derecho).
+ * Es el punto de partida de la demostración automática:
+ * la rutina lleva cada cubo a su espejo del lado izquierdo.
+ */
+export const POSICIONES_DERECHA = [
+  [175, -70],
+  [215, -70],
+  [175, -120],
+  [215, -120],
+  [195, -95],
+];
+
+/** Oculta los cubos en su rejilla del lado derecho. */
+export function organizarCubosDerecha() {
+  cubos.forEach((cubo, i) => {
+    const [x, yDobot] = POSICIONES_DERECHA[i % POSICIONES_DERECHA.length];
+    // three.z = −Dobot.Y
+    cubo.position.set(x, 10, -yDobot);
+    cubo.rotation.set(0, 0, 0);
+  });
+}
+
+/** Cubos actuales de la escena (para la rutina automática). */
+export function obtenerCubos() {
+  return cubos;
+}
+
+/**
+ * Genera cubitos organizados sobre el lado derecho del robot
+ * (rejilla didáctica, nada de azar: la práctica es repetible).
  * @param {number} cantidad
  */
-export function generarCubitos(cantidad = 5) {
+export function generarCubitos(cantidad = 4) {
   // Limpiar anteriores
   cubos.forEach((c) => scene.remove(c));
 
@@ -57,19 +87,12 @@ export function generarCubitos(cantidad = 5) {
 
     cubo.name = "cubo_" + i;
 
-    // Posiciones repartidas al frente del robot (área de trabajo)
-    cubo.position.set(
-      120 + (i % 3) * 45 + Math.random() * 20,
-
-      tam / 2, // apoyado sobre la mesa (y=0)
-
-      (Math.random() - 0.5) * 120 - 30,
-    );
-
     scene.add(cubo);
 
     cubos.push(cubo);
   }
+
+  organizarCubosDerecha();
 
   return cubos;
 }
@@ -122,9 +145,9 @@ export function crearTenazas(grupoHerramienta) {
   }
 
   garraPivotes = {
-    izquierda: crearTenaza(6),
+    izquierda: crearTenaza(11),
 
-    derecha: crearTenaza(-6),
+    derecha: crearTenaza(-11),
   };
 
   return garraPivotes;

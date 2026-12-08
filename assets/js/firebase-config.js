@@ -69,8 +69,22 @@ let db = null;
 
 window.addEventListener("almacenamientoListo", () => {
 
-    db = firebase.firestore();
+    // Algunas páginas cargan solo firebase-app + firebase-auth
+    // (sin firestore): no deben romper aquí.
+    try {
 
-    window.db = db;
+        if (typeof firebase !== "undefined" && firebase.firestore) {
+
+            db = firebase.firestore();
+
+            window.db = db;
+
+        }
+
+    } catch (e) {
+
+        console.warn("Firestore no disponible:", e.message);
+
+    }
 
 });

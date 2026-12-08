@@ -5,7 +5,7 @@
    - Se calculan dimensiones y se muestran en el panel
    ============================================================ */
 
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 import { STLLoader } from "../../three/examples/jsm/loaders/STLLoader.js";
 
@@ -177,33 +177,37 @@ export const INFO_ARTICULACIONES = {
   base: {
     nombre: "Base (J1)",
     descripcion:
-      "Rota todo el brazo sobre la mesa de trabajo. Es la articulación que determina hacia dónde apunta el robot.",
-    eje: "Vertical (Y)",
-    tipo: "Rotación",
+      "Rota todo el brazo sobre la mesa de trabajo. Es la articulación que determina hacia dónde apunta el robot (θ1 = atan2(Y, X)).",
+    eje: "Vertical",
+    rango: "−135° … +135°",
+    tipo: "Rotación sobre Y",
   },
 
   hombro: {
     nombre: "Hombro (J2)",
     descripcion:
-      "Eleva y baja el brazo principal. Define la altura de alcance del efector.",
-    eje: "Horizontal (Z)",
-    tipo: "Rotación",
+      "Mueve el brazo trasero. En el Lite, J2=0 es el brazo VERTICAL y el positivo lo inclina hacia adelante; su tope evita que baje más de 5° hacia atrás.",
+    eje: "Horizontal (pitch)",
+    rango: "−5° … +80°",
+    tipo: "Rotación sobre Z local",
   },
 
   codo: {
     nombre: "Codo (J3)",
     descripcion:
-      "Extiende o contrae el antebrazo. Junto con el hombro define el alcance horizontal.",
-    eje: "Horizontal (Z)",
-    tipo: "Rotación",
+      "El paralelogramo hace que J3 fije el pitch ABSOLUTO del antebrazo: J3=0 es horizontal hacia adelante y el positivo lo baja. El cabezal se compensa solo y la herramienta queda vertical.",
+    eje: "Horizontal (pitch)",
+    rango: "−10° … +85°",
+    tipo: "Rotación sobre Z local",
   },
 
   muneca: {
     nombre: "Muñeca (J4)",
     descripcion:
-      "Orienta la herramienta final. Permite ajustar el ángulo de la garra sin mover el brazo.",
-    eje: "Horizontal (Z)",
-    tipo: "Rotación",
+      "Roll de la herramienta: gira la ventosa/garra alrededor de su propio eje vertical sin inclinarla. Es el ángulo R de los comandos PTP.",
+    eje: "Vertical de la herramienta",
+    rango: "−145° … +145°",
+    tipo: "Rotación sobre Y local",
   },
 
   garra: {
@@ -232,6 +236,7 @@ export function mostrarInfoArticulacion(id) {
         <div class="info-articulacion-datos">
             <span><i class="fa-solid fa-rotate"></i> Tipo: ${info.tipo}</span>
             <span><i class="fa-solid fa-compass"></i> Eje: ${info.eje}</span>
+            ${info.rango ? `<span><i class="fa-solid fa-ruler-horizontal"></i> Rango Lite: ${info.rango}</span>` : ""}
         </div>
     `;
 

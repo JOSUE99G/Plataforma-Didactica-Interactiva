@@ -8,9 +8,9 @@ import "./lights.js";
 
 import "./controls.js";
 
-// La cinemática articulada se ejecuta en Fusion 360 (CAD con joints
-// reales, controlado desde el laboratorio MATLAB vía puente local).
-// El visor web queda como explorador del modelo + STL del estudiante.
+// La cinemática articulada se ejecuta en el propio visor
+// (assets/js/kinematics.js), en vivo desde los sliders, la
+// demostración automática y el laboratorio MATLAB embebido.
 
 // loader.js ya NO se importa aquí: carga el STL por defecto al inicio y
 // causaba que los robots se superpusieran al cambiar con el selector.
@@ -22,7 +22,7 @@ import "./ui.js";
 
 import { animate } from "./animation.js";
 
-import { iniciarCheckboxes, iniciarSliderEscala, iniciarZoomCamara, actualizarInfoModelo } from "./tools.js";
+import { iniciarCheckboxes, iniciarSliderEscala, iniciarZoomCamara, actualizarInfoModelo, encuadrarRobot } from "./tools.js";
 
 import { iniciarSlidersArt } from "./panel-articulaciones.js";
 
@@ -37,14 +37,11 @@ import {
   tieneCubo,
 } from "./entorno-fisico.js";
 
-import {
-  montarDobot,
-  aplicarAngulos as aplicarAngulosDobot,
-  moverACoordenadas,
-  obtenerPose as obtenerPoseDobot,
-} from "./dobot-magician.js";
+import { montarDobot, aplicarAccesorio } from "./dobot-magician.js";
 
-import { generarSlidersDesdeConfig } from "./panel-articulaciones.js";
+import { iniciarDemoCubos } from "./demo-cubos.js";
+
+import { generarSlidersDesdeConfig, conectarRigAlModelo, iniciarEscuchaMatlab } from "./panel-articulaciones.js";
 
 import { scene } from "./scene.js";
 
@@ -190,7 +187,7 @@ iniciarSlidersArt();
         cerrar: document.getElementById("toolCerrar"),
     };
 
-    let modo = "marcador";      // marcador | ventosa | garra
+    let modo = "ventosa";       // marcador | ventosa | garra
 
     let succionActiva = false;
 
@@ -369,7 +366,7 @@ iniciarSlidersArt();
 
 (function iniciarAccesorios() {
 
-    let accesorioActivo = "marcador";
+    let accesorioActivo = "ventosa";
 
     const botones = document.querySelectorAll(".acc-btn");
 
@@ -386,11 +383,8 @@ iniciarSlidersArt();
 
             accesorioActivo = btn.dataset.acc;
 
-            import("./robot-procedural.js").then(m => {
-
-                m.aplicarAccesorio(accesorioActivo);
-
-            });
+            // Cambia la herramienta real montada en el efector 3D
+            aplicarAccesorio(accesorioActivo);
 
             // Notificar al panel de herramienta qué modo está activo
             window.dispatchEvent(new CustomEvent("accesorioCambiado", {
@@ -436,14 +430,18 @@ iniciarSlidersArt();
     // Robot instantáneo: sin dependencias externas ni esperas
     const dobot = montarDobot();
 
+    // Encuadre inicial completo (no recorta cabeza ni codo),
+    // válido también dentro del iframe de MATLAB.
+    requestAnimationFrame(() => encuadrarRobot(dobot.grupo));
+
     // Sliders activos al momento
     generarSlidersDesdeConfig();
 
-    // Cubitos físicos sobre la mesa
-    generarCubitos(5);
+    // Cubitos organizados al frente-derecha (rejilla de la práctica)
+    generarCubitos(4);
 
-    // Tenazas dentro del bloque de la muñeca (J4)
-    const bloque = dobot.grupo.getObjectByName("bloqueMuneca");
+    // Tenazas dentro de la herramienta garra (J4)
+    const bloque = dobot.grupo.getObjectByName("herramienta_garra");
 
     if (bloque) {
 
@@ -468,5 +466,16 @@ iniciarCheckboxes(buildPlate, axes);
 iniciarSliderEscala();
 
 iniciarZoomCamara();
+
+// Puente MATLAB → visor: escucha las poses que envía el laboratorio
+iniciarEscuchaMatlab();
+
+// Demostración automática: cubos derecha → izquierda
+iniciarDemoCubos();
+
+// El visor no carga Firebase (también va embebido en un iframe):
+// el botón solo vuelve al inicio de sesión.
+const btnLogoutVisor = document.getElementById("logoutBtn");
+if (btnLogoutVisor) btnLogoutVisor.addEventListener("click", () => { window.location.href = "index.html"; });
 
 animate();

@@ -3,11 +3,65 @@
    Requiere los IDs presentes en visualizador.html
    ============================================================ */
 
+import * as THREE from "../../three/build/three.module.min.js";
+
 import { scene } from "./scene.js";
 
 import { camera } from "./camera.js";
 
 import { orbit } from "./controls.js";
+
+/**
+ * Robot activo en escena. El procedural se llama
+ * "dobotMagicianLite"; los nombres antiguos eran del rig STL.
+ */
+function obtenerRobotActual() {
+  return (
+    scene.getObjectByName("dobotMagicianLite") ||
+    scene.getObjectByName("robotSimple") ||
+    scene.getObjectByName("robotRig") ||
+    scene.getObjectByName("rigMulti")
+  );
+}
+
+/**
+ * Encuadra la cámara al robot completo en cualquier tamaño de
+ * lienzo (pantalla completa o iframe de MATLAB): usa la esfera
+ * envolvente del modelo y el FOV menor (vertical/horizontal
+ * según el aspecto), para que nunca se recorte la cabeza.
+ * @param {THREE.Object3D} objeto
+ * @param {THREE.Vector3} [direccion] dirección de vista (desde el centro)
+ */
+export function encuadrarRobot(objeto, direccion) {
+  if (!objeto) return;
+
+  const box = new THREE.Box3().setFromObject(objeto);
+  if (box.isEmpty()) return;
+
+  // Incluir también los cubos de la práctica en el encuadre,
+  // para que la rejilla inicial no quede fuera de la vista.
+  scene.traverse((obj) => {
+    if (obj.isMesh && obj.name.startsWith("cubo_")) {
+      box.union(new THREE.Box3().setFromObject(obj));
+    }
+  });
+
+  const esfera = box.getBoundingSphere(new THREE.Sphere());
+  const centro = esfera.center;
+  const radio = Math.max(esfera.radius, 1);
+
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const fovUtil = Math.min(vFov, hFov);
+
+  const distancia = (radio / Math.sin(fovUtil / 2)) * 1.04;
+  const d = direccion || new THREE.Vector3(1, 0.58, 1);
+  const dir = new THREE.Vector3(d.x, d.y, d.z).normalize();
+
+  camera.position.copy(centro).addScaledVector(dir, distancia);
+  orbit.target.copy(centro);
+  orbit.update();
+}
 
 /* ============================================================
    GRID / EJES / SUELO ESTILO SLICER
@@ -38,7 +92,9 @@ let escalaBase = null; // bounding box original del modelo sin escalar
 export function aplicarEscala(porcentaje) {
   escalaActual = THREE.MathUtils.clamp(porcentaje / 100, escalaMin, escalaMax);
 
-  if (robot && escalaBase) {
+  const robot = obtenerRobotActual();
+
+  if (robot) {
     robot.scale.setScalar(escalaActual);
   }
 }
@@ -109,11 +165,7 @@ export function iniciarCheckboxes(plate, axes) {
   if (shadowCheck) {
     shadowCheck.addEventListener("change", (e) => {
       // Aplica a todos los meshes del robot (modo simple o multi)
-      const blancos = [
-        scene.getObjectByName("robotSimple"),
-        scene.getObjectByName("robotRig"),
-        scene.getObjectByName("rigMulti"),
-      ].filter(Boolean);
+      const blancos = [obtenerRobotActual()].filter(Boolean);
 
       blancos.forEach((raiz) => {
         raiz.traverse((obj) => {
@@ -126,11 +178,7 @@ export function iniciarCheckboxes(plate, axes) {
   if (wireframeCheck) {
     wireframeCheck.addEventListener("change", (e) => {
       // Aplica a todos los materiales del robot activo
-      const blancos = [
-        scene.getObjectByName("robotSimple"),
-        scene.getObjectByName("robotRig"),
-        scene.getObjectByName("rigMulti"),
-      ].filter(Boolean);
+      const blancos = [obtenerRobotActual()].filter(Boolean);
 
       blancos.forEach((raiz) => {
         raiz.traverse((obj) => {
@@ -144,11 +192,7 @@ export function iniciarCheckboxes(plate, axes) {
 
   if (transparentCheck) {
     transparentCheck.addEventListener("change", (e) => {
-      const blancos = [
-        scene.getObjectByName("robotSimple"),
-        scene.getObjectByName("robotRig"),
-        scene.getObjectByName("rigMulti"),
-      ].filter(Boolean);
+      const blancos = [obtenerRobotActual()].filter(Boolean);
 
       blancos.forEach((raiz) => {
         raiz.traverse((obj) => {
@@ -240,21 +284,7 @@ export function iniciarZoomCamara() {
 
   if (btnFit) {
     btnFit.addEventListener("click", () => {
-      if (!robot) return;
-
-      const box = new THREE.Box3().setFromObject(robot);
-
-      const size = box.getSize(new THREE.Vector3());
-
-      const max = Math.max(size.x, size.y, size.z);
-
-      const dist = max * 2.5;
-
-      const dir = new THREE.Vector3(1, 0.7, 1).normalize();
-
-      camera.position.copy(orbit.target.clone().addScaledVector(dir, dist));
-
-      orbit.update();
+      encuadrarRobot(obtenerRobotActual());
     });
   }
 }

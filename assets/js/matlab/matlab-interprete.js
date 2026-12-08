@@ -394,7 +394,15 @@ export class Interprete {
           `➡ PTP → X:${args[0]} Y:${args[1]} Z:${args[2]} R:${args[3] ?? 0}`,
         );
 
-        if (this.robot.ptp) await this.robot.ptp(...args);
+        if (this.robot.ptp) {
+          const resultado = await this.robot.ptp(...args);
+
+          if (resultado && resultado.ok === false) {
+            this.log(
+              `⚠ PTP rechazado (${resultado.error}): el punto está fuera del espacio de trabajo o viola los topes articulares del Lite. El robot no se movió.`,
+            );
+          }
+        }
 
         return undefined;
 

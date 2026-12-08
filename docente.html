@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Panel Docente</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Panel Docente</title>
 
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      href="assets/vendor/fontawesome/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
@@ -82,23 +83,56 @@
               <th>Avance</th>
               <th>Evaluaciones</th>
               <th>Estado</th>
+              <th>Ruta MATLAB</th>
               <th>Actualizado</th>
             </tr>
           </thead>
           <tbody id="tablaEstudiantes">
             <tr>
-              <td colspan="7" style="color: #999">Cargando...</td>
+              <td colspan="8" style="color: #999">Cargando...</td>
             </tr>
           </tbody>
         </table>
+        <p style="margin-top:12px;color:#5a6b8c;font-size:13px">
+          <strong>Ruta MATLAB:</strong> el estudiante desbloquea cada práctica al
+          ejecutarla sin errores. Si ya la validaste en clase, usa
+          <em>Desbloquear</em> para habilitarle las 3 prácticas de una vez
+          (verá el cambio al recargar el laboratorio MATLAB).
+        </p>
+      </div>
+
+      <!-- CURSO E INSCRIPCIONES -->
+      <div class="progress-card">
+        <h2><i class="fa-solid fa-book-open"></i> Mi curso e inscripciones</h2>
+        <p style="margin:8px 0 14px;color:#5a6b8c;font-size:13.5px;line-height:1.55">
+          Crea tu curso con una <strong>clave de inscripción</strong> y compártela
+          solo con tu clase. Cada estudiante se registra con el código + clave y
+          su cuenta queda <strong>pendiente</strong> hasta que lo admitas aquí.
+        </p>
+
+        <div class="curso-form">
+          <input id="nombreCurso" type="text" placeholder="Nombre del curso (ej. Robótica 2026-A)" />
+          <input id="codigoCurso" type="text" placeholder="Código (ej. LAB-2026-A)" />
+          <input id="claveCurso" type="text" placeholder="Clave de inscripción" autocomplete="off" />
+          <button id="btnCrearCurso" type="button" class="mod-btn">Crear curso</button>
+        </div>
+
+        <ul id="listaCursos" class="lista-cursos"></ul>
+
+        <h3 style="margin:18px 0 10px;color:#0c2d69">Solicitudes pendientes</h3>
+        <div id="listaSolicitudes">
+          <p style="color:#999">Sin solicitudes.</p>
+        </div>
       </div>
     </main>
 
     <!-- FIREBASE -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-firestore.js"></script>
     <script src="assets/js/firebase-config.js"></script>
+    <script src="assets/js/guardia-acceso.js"></script>
+    <script src="assets/js/cursos.js"></script>
     <script src="assets/js/logout.js"></script>
 
     <script type="module" src="assets/js/docente.js"></script>

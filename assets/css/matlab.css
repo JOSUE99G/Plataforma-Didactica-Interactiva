@@ -484,3 +484,207 @@ CONSOLA
 #btnPasoAPaso.activo{
     background:#e53935;
 }
+
+/* ============================================================
+   LABORATORIO EDUCATIVO (intro, prácticas, ayuda, editor)
+   ============================================================ */
+
+.matlab-intro{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 20px;
+    background:#eef3fb;
+    border-bottom:1px solid #dbe4f2;
+    color:#23314d;
+    font-size:13.5px;
+    line-height:1.45;
+}
+
+.matlab-intro i{
+    color:#0c2d69;
+    font-size:18px;
+    flex-shrink:0;
+}
+
+.matlab-intro a{
+    margin-left:auto;
+    flex-shrink:0;
+    color:#0c2d69;
+    font-weight:700;
+    text-decoration:none;
+    border-bottom:2px solid #ffc20e;
+    padding-bottom:1px;
+}
+
+.matlab-ejercicios{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:10px 20px;
+    background:white;
+    border-bottom:1px solid #dbe4f2;
+    font-size:13.5px;
+}
+
+.matlab-ejercicios label{
+    font-weight:700;
+    color:#0c2d69;
+}
+
+.matlab-ejercicios select{
+    padding:8px 10px;
+    border:1px solid #c3cbdb;
+    border-radius:8px;
+    background:white;
+    font-size:13.5px;
+    cursor:pointer;
+}
+
+.matlab-ejercicios button{
+    padding:8px 14px;
+    border:none;
+    border-radius:8px;
+    background:#0c2d69;
+    color:white;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+}
+
+.matlab-ejercicios button:hover{
+    background:#173f8a;
+}
+
+.ejercicio-objetivo{
+    color:#5a6b8c;
+    font-size:13px;
+    flex:1;
+    min-width:220px;
+}
+
+.ruta-progreso{
+    font-family:Consolas, monospace;
+    font-size:12.5px;
+    font-weight:700;
+    color:#0c2d69;
+    background:#eef3fb;
+    border:1px solid #dbe4f2;
+    border-radius:8px;
+    padding:7px 10px;
+    white-space:nowrap;
+}
+
+.matlab-ayuda{
+    padding:12px 20px 14px;
+    background:#0c2d69;
+    color:#dbe4f7;
+    border-bottom:1px solid #dbe4f2;
+}
+
+.matlab-ayuda[hidden]{
+    display:none;
+}
+
+.ayuda-titulo{
+    font-size:12.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    margin-bottom:10px;
+    color:#ffc20e;
+}
+
+.ayuda-grid{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.cmd-chip{
+    padding:8px 12px;
+    border:1px solid rgba(255,255,255,0.35);
+    border-radius:8px;
+    background:rgba(255,255,255,0.08);
+    color:#ffffff;
+    font-family:Consolas, monospace;
+    font-size:12.5px;
+    cursor:pointer;
+}
+
+.cmd-chip:hover{
+    background:#ffc20e;
+    color:#0c2d69;
+    border-color:#ffc20e;
+}
+
+.ayuda-nota{
+    margin-top:10px;
+    font-size:12.5px;
+    color:#aebdd9;
+}
+
+.editor-wrap{
+    flex:1;
+    display:flex;
+    min-height:0;
+    background:#fcfcfc;
+}
+
+#editorLineas{
+    margin:0;
+    padding:20px 8px 20px 14px;
+    min-width:46px;
+    text-align:right;
+    overflow:hidden;
+    background:#eef3fb;
+    border-right:1px solid #dbe4f2;
+    color:#8fa1c0;
+    font-size:15px;
+    font-family:Consolas, monospace;
+    line-height:1.6;
+    user-select:none;
+}
+
+.editor-wrap #matlabEditor{
+    flex:1;
+    padding:20px 16px 20px 14px;
+}
+
+.paso-actual{
+    margin-left:14px;
+    color:#ffc20e;
+    font-size:12.5px;
+    font-weight:700;
+}
+
+/* Dirección visual: ribbon de tinta (como la sidebar general) */
+.matlab-ribbon{
+    background:linear-gradient(180deg,#0c2d69,#0d3478);
+    border-bottom:2px solid #ffc20e;
+}
+
+.matlab-container{
+    border:1px solid #dbe4f2;
+    border-radius:16px;
+}
+
+/* Sin desbordes en pantallas angostas */
+.matlab-intro span{
+    flex:1;
+    min-width:0;
+}
+
+.matlab-ribbon{
+    overflow-x:auto;
+    scrollbar-width:none;
+}
+
+.matlab-ribbon::-webkit-scrollbar{
+    display:none;
+}
+
+.matlab-ribbon button{
+    flex-shrink:0;
+}

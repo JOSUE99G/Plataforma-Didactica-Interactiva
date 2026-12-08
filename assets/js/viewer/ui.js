@@ -2,6 +2,7 @@ import { scene } from "./scene.js";
 import { camera } from "./camera.js";
 import { orbit } from "./controls.js";
 import { transform } from "./transform.js";
+import { encuadrarRobot } from "./tools.js";
 
 // Helper seguro: los elementos de modo fueron retirados del panel,
 // así que todos los accesos verifican existencia antes de usar.
@@ -62,40 +63,30 @@ alHacerClic("scaleTool", () => {
 // VISTAS
 //======================
 
-function moverCamara(x,y,z){
-
-    camera.position.set(x,y,z);
-
-    orbit.update();
-
+// Las vistas usan el mismo encuadre que el inicial: distancia
+// calculada para que el robot completo quepa en el lienzo
+// (antes las posiciones fijas lo recortaban).
+function vista(direccion) {
+  const robot = scene.getObjectByName("dobotMagicianLite");
+  if (robot) encuadrarRobot(robot, direccion);
 }
 
-document.getElementById("frontView").onclick = ()=>{
-
-    moverCamara(250,0,0);
-
+document.getElementById("frontView").onclick = () => {
+  vista({ x: 1, y: 0.08, z: 0 });
 };
 
-document.getElementById("sideView").onclick = ()=>{
-
-    moverCamara(0,0,250);
-
+document.getElementById("sideView").onclick = () => {
+  vista({ x: 0, y: 0.08, z: 1 });
 };
 
-document.getElementById("topView").onclick = ()=>{
-
-    moverCamara(0,250,0);
-
+document.getElementById("topView").onclick = () => {
+  vista({ x: 0.02, y: 1, z: 0.02 });
 };
 
-document.getElementById("isoView").onclick = ()=>{
-
-    moverCamara(250,180,250);
-
+document.getElementById("isoView").onclick = () => {
+  vista({ x: 1, y: 0.58, z: 1 });
 };
 
-document.getElementById("resetView").onclick = ()=>{
-
-    moverCamara(250,180,250);
-
+document.getElementById("resetView").onclick = () => {
+  vista({ x: 1, y: 0.58, z: 1 });
 };

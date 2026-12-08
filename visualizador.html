@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <title>Visualizador 3D</title>
 
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -160,9 +161,27 @@ Manipule el modelo CAD del brazo robótico directamente desde la plataforma.
 
 <p id="poseEfector" class="info-dims">
 
-    Se calcula en el laboratorio MATLAB (con el CAD de Fusion 360)
+    Se actualiza con los sliders, la demostración y el laboratorio MATLAB
 
 </p>
+
+<hr>
+
+<h4>Demostración automática</h4>
+
+<p class="stl-hint">
+    Los cubos parten organizados a la <strong>derecha</strong>. La rutina
+    usa la cinemática inversa para llevarlos, uno a uno, al lado
+    <strong>izquierdo</strong>, con la ventosa o la garra que tengas puesta.
+</p>
+
+<button id="btnDemoCubos" class="demo-btn">
+    <i class="fa-solid fa-list-check"></i> Ordenar cubos: derecha → izquierda
+</button>
+
+<div id="demoLog" class="tool-log demo-log">
+    Listo. Pulsa el botón para ejecutar la rutina.
+</div>
 
 <hr>
 
@@ -202,11 +221,11 @@ Manipule el modelo CAD del brazo robótico directamente desde la plataforma.
 
 <div class="accesorios">
 
-    <button class="acc-btn activo" data-acc="marcador" title="Marcador para dibujar">
+    <button class="acc-btn" data-acc="marcador" title="Marcador para dibujar">
         <i class="fa-solid fa-pen"></i> Marcador
     </button>
 
-    <button class="acc-btn" data-acc="ventosa" title="Ventosa para objetos pequeños">
+    <button class="acc-btn activo" data-acc="ventosa" title="Ventosa para objetos pequeños">
         <i class="fa-solid fa-circle"></i> Ventosa
     </button>
 
@@ -243,17 +262,19 @@ Manipule el modelo CAD del brazo robótico directamente desde la plataforma.
 <h4>Articulaciones del brazo</h4>
 
 <p class="stl-hint">
-La animación articulada del brazo se ejecuta en el laboratorio MATLAB
-(usando el CAD con joints en Fusion 360). Aquí puedes:
+La animación articulada se ejecuta aquí mismo con la cinemática del
+Magician Lite. Puedes:
 </p>
 
 <ul class="stl-hint" style="padding-left:16px">
 
-    <li>Explorar el modelo montado con órbita y zoom</li>
+    <li>Mover cada articulación con los sliders J1–J4 y ver la pose (CD)</li>
 
-    <li>Escalar el modelo (slider) para comparar tamaños</li>
+    <li>Ejecutar la demostración automática de cubos</li>
 
-    <li>Subir tu propio .STL y comparar con el robot</li>
+    <li>Programar el robot desde el laboratorio MATLAB</li>
+
+    <li>Explorar el modelo con órbita y zoom, y subir tu propio .STL</li>
 
 </ul>
 
@@ -337,7 +358,6 @@ Transparencia
 
 </main>
 
-<!--<script type="module" src="assets/js/visor3d.js"></script> -->
 <script type="module" src="assets/js/viewer/main.js"></script>
 
 </body>

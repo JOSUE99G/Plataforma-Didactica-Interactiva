@@ -1,6 +1,6 @@
 import { OrbitControls } from "../../three/examples/jsm/controls/OrbitControls.js";
 
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 import { camera } from "./camera.js";
 
@@ -12,7 +12,7 @@ orbit.enableDamping = true;
 
 orbit.dampingFactor = 0.08;
 
-orbit.target.set(0, 80, 0); // centro del robot, no del suelo
+orbit.target.set(0, 100, 0); // centro del robot, no del suelo
 
 orbit.update();
 

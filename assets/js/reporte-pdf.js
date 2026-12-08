@@ -8,7 +8,7 @@
  * @param {Object} datos - { nombre, correo, promedio, avance, evaluaciones, insignias }
  */
 export async function exportarProgresoPDF(datos) {
-  // jsPDF se carga desde CDN (window.jspdf)
+  // jsPDF va vendorizado en assets/vendor (window.jspdf), sin CDN
   if (typeof window.jspdf === "undefined") {
     alert("El generador de PDF no está disponible. Revisa tu conexión.");
 
@@ -142,6 +142,47 @@ export async function exportarProgresoPDF(datos) {
   });
 
   y += 10;
+
+  /* --- Diagnóstico pre/post y ruta MATLAB (evidencia de aprendizaje) --- */
+
+  if (datos.diagnostico && (datos.diagnostico.pre != null || datos.diagnostico.post != null)) {
+    if (y > 245) { doc.addPage(); y = 25; }
+
+    doc.setFontSize(12);
+    doc.setFont(undefined, "bold");
+    doc.text("Diagnóstico de aprendizaje (pre / post)", M, y);
+    y += 8;
+
+    doc.setFont(undefined, "normal");
+    doc.setFontSize(10);
+    doc.text(`Pre-test: ${datos.diagnostico.pre != null ? datos.diagnostico.pre : "—"}`, M, y);
+    y += 6;
+    doc.text(`Post-test: ${datos.diagnostico.post != null ? datos.diagnostico.post : "—"}`, M, y);
+    y += 6;
+    if (datos.diagnostico.pre != null && datos.diagnostico.post != null) {
+      const ganancia = datos.diagnostico.post - datos.diagnostico.pre;
+      doc.text(`Ganancia: ${ganancia >= 0 ? "+" : ""}${ganancia} puntos`, M, y);
+      y += 6;
+    }
+    y += 6;
+  }
+
+  if (Array.isArray(datos.rutaMatlab)) {
+    if (y > 245) { doc.addPage(); y = 25; }
+
+    doc.setFontSize(12);
+    doc.setFont(undefined, "bold");
+    doc.text("Ruta MATLAB (prácticas guiadas)", M, y);
+    y += 8;
+
+    doc.setFont(undefined, "normal");
+    doc.setFontSize(10);
+    const marcas = [0, 1, 2]
+      .map((i) => `${i + 1}: ${datos.rutaMatlab.includes(i) ? "completada" : "pendiente"}`)
+      .join("   ·   ");
+    doc.text(marcas, M, y);
+    y += 12;
+  }
 
   /* --- Logros --- */
 

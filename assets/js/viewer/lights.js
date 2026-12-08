@@ -1,4 +1,4 @@
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 import { scene } from "./scene.js";
 
 export const ambient = new THREE.AmbientLight(

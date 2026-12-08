@@ -1768,3 +1768,318 @@ VISUALIZADOR 3D
         grid-template-columns:1fr;
     }
 }
+
+/* ============================================================
+   PULIDO UNIVERSITARIO (accesibilidad y consistencia visual)
+   Foco visible para navegación por teclado, transiciones
+   suaves en controles, selección de texto de marca y respeto
+   a prefers-reduced-motion. Aplica a todas las secciones.
+   ============================================================ */
+
+:root{
+    --uni-azul:#0c2d69;
+    --uni-azul-2:#173f8a;
+    --uni-amarillo:#ffc20e;
+    --uni-texto:#23314d;
+    --uni-suave:#f4f6fb;
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body{
+    color:var(--uni-texto);
+}
+
+::selection{
+    background:var(--uni-amarillo);
+    color:var(--uni-azul);
+}
+
+/* Foco visible: el amarillo Dobot sobre azul se lee a distancia */
+:focus-visible{
+    outline:3px solid rgba(255,194,14,0.9);
+    outline-offset:2px;
+    border-radius:6px;
+}
+
+button,
+.mod-btn,
+.card-link{
+    transition:transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+button:hover,
+.mod-btn:hover{
+    transform:translateY(-1px);
+}
+
+button:active,
+.mod-btn:active{
+    transform:translateY(0);
+}
+
+button:disabled{
+    opacity:0.55;
+    cursor:not-allowed;
+    transform:none !important;
+}
+
+input,
+select,
+textarea{
+    transition:border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    border-color:#3f8cff;
+    box-shadow:0 0 0 3px rgba(63,140,255,0.18);
+    outline:none;
+}
+
+/* La topbar queda a mano en páginas largas (lecciones, recursos) */
+.topbar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    box-shadow:0 1px 0 rgba(12,45,105,0.06), 0 6px 18px rgba(12,45,105,0.05);
+}
+
+/* Barras de desplazamiento discretas en paneles con scroll */
+.sidebar,
+.tools-panel{
+    scrollbar-width:thin;
+    scrollbar-color:rgba(255,255,255,0.35) transparent;
+}
+
+@media (prefers-reduced-motion: reduce){
+    *,
+    *::before,
+    *::after{
+        animation-duration:0.01ms !important;
+        animation-iteration-count:1 !important;
+        transition-duration:0.01ms !important;
+        scroll-behavior:auto !important;
+    }
+}
+
+/* ============================================================
+   DIRECCIÓN VISUAL — "Cuaderno técnico de laboratorio"
+   (ver DESIGN.md: una dirección, sustracción, datos en mono)
+   ============================================================ */
+
+body{
+    background:linear-gradient(180deg,#f7f9fc 0,#eef1f6 320px);
+    font-family:"Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+/* Sidebar: tinta plana con respiro tipográfico */
+.sidebar{
+    background:linear-gradient(180deg,#0a2050 0,#0c2d69 55%,#0d3478 100%);
+    padding:28px 22px;
+}
+
+.logo h2{
+    font-size:20px;
+    font-weight:800;
+    letter-spacing:0.06em;
+    line-height:1.25;
+}
+
+.logo p{
+    font-size:12.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:#9fb2d8;
+}
+
+.sidebar ul li a{
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:14.5px;
+}
+
+.sidebar ul li a:hover,
+.sidebar ul li.active a{
+    background:rgba(255,255,255,0.10);
+    transform:none;
+}
+
+.sidebar ul li.active a{
+    box-shadow:inset 3px 0 0 var(--uni-amarillo);
+}
+
+/* Topbar: una línea, cristal ligero */
+.topbar{
+    background:rgba(255,255,255,0.88);
+    backdrop-filter:blur(8px);
+    padding:12px 28px;
+}
+
+/* Titulares: escala sobria, tracking técnico */
+.hero-text h1{
+    font-size:44px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    line-height:1.08;
+}
+
+.hero{
+    border:1px solid #e3e8f2;
+    border-radius:16px;
+    box-shadow:0 1px 2px rgba(12,45,105,0.05);
+}
+
+/* Tarjetas: borde fino, sombra mínima, hover contenido */
+.card,
+.dash-card,
+.progress-card{
+    border:1px solid #e3e8f2;
+    border-radius:14px;
+    box-shadow:0 1px 2px rgba(12,45,105,0.04);
+}
+
+.card:hover,
+.dash-card:hover{
+    transform:translateY(-2px);
+    border-color:#b9c8e4;
+    box-shadow:0 10px 24px rgba(12,45,105,0.10);
+}
+
+/* Badges: etiquetas de dato, no píldoras decorativas */
+.badge{
+    border-radius:6px;
+    font-family:Consolas, monospace;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+}
+
+/* Botones de acción: radio de instrumento */
+.mod-btn{
+    border-radius:10px;
+    font-weight:700;
+}
+
+/* Desbloqueo docente de la ruta MATLAB */
+.btn-desbloqueo{
+    padding:7px 12px;
+    border:1px solid #0c2d69;
+    border-radius:8px;
+    background:white;
+    color:#0c2d69;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+}
+
+.btn-desbloqueo:hover:not(:disabled){
+    background:#0c2d69;
+    color:white;
+}
+
+/* Curso e inscripciones (panel docente) */
+.curso-form{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+}
+
+.curso-form input{
+    flex:1;
+    min-width:180px;
+    padding:11px 14px;
+    border:1px solid #c3cbdb;
+    border-radius:10px;
+    font-size:14px;
+}
+
+.lista-cursos{
+    list-style:none;
+    margin-top:14px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    font-size:14px;
+}
+
+.curso-clave{
+    font-family:Consolas, monospace;
+    font-size:11px;
+    color:#0c2d69;
+    background:#eef3fb;
+    border:1px solid #dbe4f2;
+    border-radius:6px;
+    padding:2px 7px;
+}
+
+.solicitud-fila{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+    padding:11px 14px;
+    border:1px solid #e3e8f2;
+    border-radius:12px;
+    margin-bottom:8px;
+    font-size:13.5px;
+}
+
+.solicitud-acciones{
+    display:flex;
+    gap:8px;
+}
+
+.btn-solicitud{
+    padding:7px 14px;
+    border-radius:8px;
+    font-size:12.5px;
+    font-weight:700;
+    cursor:pointer;
+    background:white;
+}
+
+.btn-admitir{
+    border:1px solid #43a047;
+    color:#2e7d32;
+}
+
+.btn-admitir:hover:not(:disabled){
+    background:#43a047;
+    color:white;
+}
+
+.btn-rechazar{
+    border:1px solid #e53935;
+    color:#c62828;
+}
+
+.btn-rechazar:hover:not(:disabled){
+    background:#e53935;
+    color:white;
+}
+
+/* Cabeceras de página unificadas en todas las secciones */
+.page-header{
+    margin-bottom:22px;
+}
+
+.page-header h1{
+    font-size:32px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    color:#0c2d69;
+}
+
+.page-header p{
+    color:#5a6b8c;
+    margin-top:6px;
+    line-height:1.55;
+}

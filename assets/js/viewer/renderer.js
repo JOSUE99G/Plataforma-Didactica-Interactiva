@@ -1,4 +1,4 @@
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 const viewer = document.getElementById("viewer3D");
 

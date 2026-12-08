@@ -3,7 +3,12 @@
    progreso consolidado de todos los estudiantes.
    ============================================================ */
 
-import { leerResumenesClase } from "./logros.js";
+import {
+  leerResumenesClase,
+  desbloquearRutaMatlab,
+  esperarSesion,
+  esperarModo,
+} from "./logros.js";
 
 /* ============================================================
    UTILIDADES
@@ -84,7 +89,7 @@ function renderizarTabla(estudiantes) {
   if (estudiantes.length === 0) {
     tbody.innerHTML = `
             <tr>
-                <td colspan="7" style="color:#999">
+                <td colspan="8" style="color:#999">
                     Aún no hay estudiantes con progreso registrado.
                     Los datos aparecen cuando cada alumno visite "Mi progreso".
                 </td>
@@ -117,11 +122,142 @@ function renderizarTabla(estudiantes) {
 
             <td style="color:${estado.color};font-weight:600">${estado.texto}</td>
 
+            <td>
+                <button type="button" class="btn-desbloqueo" data-uid="${est.uid || ""}">
+                    Desbloquear ruta
+                </button>
+            </td>
+
             <td>${formatearFecha(est.actualizadoEn)}</td>
         `;
 
     tbody.appendChild(fila);
   });
+}
+
+/* ============================================================
+   CURSO E INSCRIPCIONES (código + clave, admisión del docente)
+   ============================================================ */
+
+async function cargarCursosYSolicitudes() {
+  await esperarModo();
+  const uid = await esperarSesion();
+  if (!uid || !window.db) return;
+
+  let misCursos = [];
+  try {
+    const snap = await window.db.collection("cursos").get();
+    misCursos = snap.docs
+      .map((d) => ({ codigo: d.id, ...d.data() }))
+      .filter((c) => c.docenteUid === uid);
+  } catch (e) {
+    console.warn("Cursos:", e.message);
+  }
+
+  const listaCursos = seleccionar("listaCursos");
+  if (listaCursos) {
+    listaCursos.innerHTML = misCursos.length
+      ? misCursos
+          .map(
+            (c) =>
+              `<li><strong>${c.codigo}</strong> · ${c.nombre || ""} <span class="curso-clave">clave activa</span></li>`,
+          )
+          .join("")
+      : `<li style="color:#999">Aún no creaste un curso. Crea el primero arriba.</li>`;
+  }
+
+  const codigos = new Set(misCursos.map((c) => c.codigo));
+
+  let pendientes = [];
+  try {
+    const snap = await window.db.collection("usuarios").get();
+    pendientes = snap.docs
+      .map((d) => ({ uid: d.id, ...d.data() }))
+      .filter(
+        (u) =>
+          u.rol === "estudiante" &&
+          u.estado === "pendiente" &&
+          codigos.has(u.cursoId),
+      );
+  } catch (e) {
+    console.warn("Solicitudes:", e.message);
+  }
+
+  const cont = seleccionar("listaSolicitudes");
+  if (!cont) return;
+
+  if (!pendientes.length) {
+    cont.innerHTML = `<p style="color:#999">Sin solicitudes pendientes.</p>`;
+    return;
+  }
+
+  cont.innerHTML = "";
+  pendientes.forEach((u) => {
+    const fila = document.createElement("div");
+    fila.className = "solicitud-fila";
+    fila.innerHTML = `
+      <span><strong>${u.nombre || "Estudiante"}</strong> · ${u.correo || ""} · curso <strong>${u.cursoId}</strong></span>
+      <span class="solicitud-acciones">
+        <button type="button" class="btn-solicitud btn-admitir" data-uid="${u.uid}">Admitir</button>
+        <button type="button" class="btn-solicitud btn-rechazar" data-uid="${u.uid}">Rechazar</button>
+      </span>`;
+    cont.appendChild(fila);
+  });
+}
+
+async function conectarCursoEInscripciones() {
+  await esperarModo();
+  const uid = await esperarSesion();
+
+  const btnCrear = seleccionar("btnCrearCurso");
+  if (btnCrear) {
+    btnCrear.addEventListener("click", async () => {
+      const nombre = seleccionar("nombreCurso").value.trim();
+      const codigo = seleccionar("codigoCurso").value.trim().toUpperCase();
+      const clave = seleccionar("claveCurso").value.trim();
+
+      if (!codigo || !clave) {
+        alert("Escribe el código y la clave del curso.");
+        return;
+      }
+      if (clave.length < 6) {
+        alert("La clave del curso debe tener mínimo 6 caracteres.");
+        return;
+      }
+
+      try {
+        await window.CursosUI.crearCurso({ nombre, codigo, clave, docenteUid: uid });
+        alert(`✅ Curso ${codigo} creado. Comparte el código y la clave SOLO con tu clase.`);
+        seleccionar("claveCurso").value = "";
+        await cargarCursosYSolicitudes();
+      } catch (e) {
+        alert("❌ " + e.message);
+      }
+    });
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".btn-solicitud");
+    if (!btn || btn.disabled) return;
+
+    const admitir = btn.classList.contains("btn-admitir");
+    btn.disabled = true;
+    btn.textContent = "…";
+
+    try {
+      await window.db
+        .collection("usuarios")
+        .doc(btn.dataset.uid)
+        .set({ estado: admitir ? "activo" : "rechazado" }, { merge: true });
+      await cargarCursosYSolicitudes();
+    } catch (err) {
+      alert("No se pudo actualizar: " + err.message);
+      btn.disabled = false;
+      btn.textContent = admitir ? "Admitir" : "Rechazar";
+    }
+  });
+
+  await cargarCursosYSolicitudes();
 }
 
 /* ============================================================
@@ -134,4 +270,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderizarEstadisticas(estudiantes);
 
   renderizarTabla(estudiantes);
+
+  await conectarCursoEInscripciones();
+
+  // Desbloqueo docente de la ruta MATLAB por estudiante
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".btn-desbloqueo");
+    if (!btn || btn.disabled) return;
+
+    btn.disabled = true;
+    btn.textContent = "Desbloqueando…";
+
+    const ok = await desbloquearRutaMatlab(btn.dataset.uid);
+    btn.textContent = ok ? "Ruta desbloqueada ✓" : "No se pudo";
+  });
 });

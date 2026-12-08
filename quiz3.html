@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quiz 3 · Programación — Plataforma Didáctica</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Quiz 3 · Programación — Plataforma Didáctica</title>
 
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      href="assets/vendor/fontawesome/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
@@ -117,7 +118,9 @@
             </h3>
             <label
               ><input type="radio" name="q2" value="1" />Movimiento punto a
-              punto (el efector viaja en línea entre puntos).</label
+              punto: el robot va de una pose a la siguiente (trayectoria
+              articular). En el simulador MATLAB de la plataforma se escribe
+              sin mode: <code>magician.ptp(x, y, z, r)</code>.</label
             >
             <label
               ><input type="radio" name="q2" value="0" />Modo de mantenimiento
@@ -148,9 +151,9 @@
                 font-size: 12.5px;
               "
             >
-magician.ptp(mode=0, x=200, y=0, z=150, r=0)
-magician.ptp(mode=0, x=200, y=0, z=80,  r=0)
-magician.ptp(mode=0, x=100, y=100, z=80, r=0)</pre
+magician.ptp(200, 0, 150, 0)
+magician.ptp(200, 0, 80, 0)
+magician.ptp(100, 100, 80, 0)</pre
             >
             <label
               ><input type="radio" name="q3" value="1" />Baja hacia la mesa,
@@ -184,7 +187,7 @@ magician.ptp(mode=0, x=100, y=100, z=80, r=0)</pre
               "
             >
 for i = 1:4
-    magician.ptp(mode=0, x=i*50, y=0, z=50, r=0)
+    magician.ptp(150 + i*25, 0, 80, 0)
 end</pre
             >
             <label
@@ -192,8 +195,8 @@ end</pre
               3)</label
             >
             <label
-              ><input type="radio" name="q4" value="1" />4 veces, con X = 50,
-              100, 150 y 200 mm</label
+              ><input type="radio" name="q4" value="1" />4 veces, con X = 175,
+              200, 225 y 250 mm (Z = 80)</label
             >
             <label
               ><input type="radio" name="q4" value="0" />5 veces (i = 0 a
@@ -222,7 +225,7 @@ end</pre
               "
             >
 for i = 1:4
-    magician.ptp(mode=0, x=100, y=100, z=30, r=0)
+    magician.ptp(100, 100, 80, 0)
 end</pre
             >
             <label
@@ -234,8 +237,8 @@ end</pre
               cambia: el robot repite el mismo lugar 4 veces.</label
             >
             <label
-              ><input type="radio" name="q5" value="0" />El z=30 es demasiado
-              alto para el robot.</label
+              ><input type="radio" name="q5" value="0" />El punto (100, 100,
+              80) está fuera del espacio de trabajo.</label
             >
             <label
               ><input type="radio" name="q5" value="0" />El bucle for no existe
@@ -271,16 +274,18 @@ end</pre
           <!-- P7: depuración -->
           <div class="question">
             <h3>
-              7. Ejecutas un script y la consola muestra: "fuera de alcance".
-              ¿Qué significa?
+              7. Ejecutas un script y la consola avisa que el punto es
+              inalcanzable. ¿Qué significa?
             </h3>
             <label
               ><input type="radio" name="q7" value="0" />El robot necesita
               recalibración.</label
             >
             <label
-              ><input type="radio" name="q7" value="1" />El punto pedido está
-              más lejos que L1+L2 (300 mm del hombro): es inalcanzable.</label
+              ><input type="radio" name="q7" value="1" />El punto está fuera
+              de alcance geométrico o exige ángulos fuera de los topes del
+              Lite (J1 ±135°, J2 −5°…80°, J3 −10°…85°): se rechaza sin
+              mover el robot.</label
             >
             <label
               ><input type="radio" name="q7" value="0" />La garra no está
@@ -327,19 +332,19 @@ end</pre
               9. ¿Cuál de estos puntos NO puede alcanzar el Magician Lite?
             </h3>
             <label
-              ><input type="radio" name="q9" value="0" />X=100, Y=0, Z=50</label
+              ><input type="radio" name="q9" value="0" />X=200, Y=0, Z=150</label
             >
             <label
-              ><input type="radio" name="q9" value="0" />X=200, Y=100,
-              Z=150</label
+              ><input type="radio" name="q9" value="0" />X=250, Y=-80,
+              Z=80</label
             >
             <label
               ><input type="radio" name="q9" value="1" />X=400, Y=250,
               Z=100</label
             >
             <label
-              ><input type="radio" name="q9" value="0" />X=150, Y=-80,
-              Z=0</label
+              ><input type="radio" name="q9" value="0" />X=150, Y=80,
+              Z=80</label
             >
           </div>
 
@@ -375,9 +380,9 @@ end</pre
       </section>
     </main>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-firestore.js"></script>
 
     <script src="assets/js/firebase-config.js"></script>
 

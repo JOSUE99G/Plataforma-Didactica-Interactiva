@@ -1,0 +1,10 @@
+{
+  "name": "plataforma-didactica-interactiva",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plataforma Didáctica Interactiva — Laboratorio de Robótica Dobot Magician Lite (GitHub Pages).",
+  "scripts": {
+    "test": "node tests/calcularnota.test.js && node tests/cinematica.test.mjs && node tests/test-interprete.mjs",
+    "start": "node servidor-laboratorio.js"
+  }
+}

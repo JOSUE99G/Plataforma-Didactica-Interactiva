@@ -1,31 +1,10 @@
-firebase.auth().onAuthStateChanged(async (user) => {
+// Esperar a que firebase-config.js elija el modo (nube/lab):
+// en modo laboratorio window.firebase se sustituye de forma
+// asíncrona y leer la sesión antes rompía esta página.
+// Constantes del módulo (las usan el callback y los helpers de abajo)
+const NODO_APROBADO = 70;
 
-    if (!user) {
-        window.location.href = "index.html";
-        return;
-    }
-
-    // ==========================
-    // Mostrar datos del usuario (perfil compacto; null-safe)
-    const elNombre = document.getElementById("nombreAlumnoTexto");
-
-    if (elNombre) elNombre.textContent = user.displayName || "Estudiante";
-
-    const elCorreo = document.getElementById("correoAlumno");
-
-    if (elCorreo) elCorreo.textContent = user.email || "";
-
-    // ==========================
-    // Leer evaluaciones
-    // ==========================
-
-    const tabla = document.getElementById("tablaResultados");
-
-    const tablaWrapper = tabla ? tabla.closest("table") : null;
-
-    tabla.innerHTML = "";
-
-    const evaluaciones = [
+    const EVALUACIONES = [
 
     {
         id: "quiz1",
@@ -61,12 +40,48 @@ firebase.auth().onAuthStateChanged(async (user) => {
 
 ];
 
-    const NODO_APROBADO = 70;
+
+(async () => {
+  if (!window.__modoAlmacenamiento) {
+    await new Promise((resolve) =>
+      window.addEventListener("almacenamientoListo", resolve, { once: true }),
+    );
+  }
+  if (typeof firebase === "undefined") return;
+
+  firebase.auth().onAuthStateChanged(async (user) => {
+
+    if (!user) {
+        window.location.href = "index.html";
+        return;
+    }
+
+    // ==========================
+    // Mostrar datos del usuario (perfil compacto; null-safe)
+    const elNombre = document.getElementById("nombreAlumnoTexto");
+
+    if (elNombre) elNombre.textContent = user.displayName || "Estudiante";
+
+    const elCorreo = document.getElementById("correoAlumno");
+
+    if (elCorreo) elCorreo.textContent = user.email || "";
+
+    // ==========================
+    // Leer evaluaciones
+    // ==========================
+
+    const tabla = document.getElementById("tablaResultados");
+
+    const tablaWrapper = tabla ? tabla.closest("table") : null;
+
+    tabla.innerHTML = "";
+
+    const evaluacionesRef = EVALUACIONES;
 
     let sumaNotas = 0;
     let numeroEvaluaciones = 0;
 
-    const totalEvaluaciones = evaluaciones.length;
+    const totalEvaluaciones = evaluacionesRef.length;
 
     let evaluacionesCompletadas = 0;
 
@@ -91,7 +106,7 @@ snapshot.forEach(doc => {
     realizadas[doc.id] = doc.data();
 
 });
-evaluaciones.forEach(evaluacion => {
+evaluacionesRef.forEach(evaluacion => {
 
     if(realizadas[evaluacion.id]){
 
@@ -302,7 +317,8 @@ if (statProgreso) {
 
     }
 
-});
+  });
+})();
 /* ============================================================
    RUTA DE APRENDIZAJE SECUENCIAL (roadmap)
    Cada etapa se desbloquea al aprobar la anterior (nota >= 70).
@@ -318,7 +334,7 @@ function renderizarRoadmap(realizadas) {
 
     let etapaAnteriorAprobada = true; // la primera siempre está desbloqueada
 
-    evaluaciones.forEach((ev, indice) => {
+    EVALUACIONES.forEach((ev, indice) => {
 
         const datos = realizadas[ev.id];
 
@@ -388,13 +404,13 @@ function renderizarInsignias(realizadas, promedio) {
 
     if (!cont) return;
 
-    const total = evaluaciones.length;
+    const total = EVALUACIONES.length;
 
-    const aprobadas = evaluaciones.filter(e =>
+    const aprobadas = EVALUACIONES.filter(e =>
         realizadas[e.id] && (realizadas[e.id].nota || 0) >= NODO_APROBADO
     ).length;
 
-    const algunaNota100 = evaluaciones.some(e =>
+    const algunaNota100 = EVALUACIONES.some(e =>
         realizadas[e.id] && realizadas[e.id].nota === 100
     );
 
@@ -462,15 +478,31 @@ function renderizarInsignias(realizadas, promedio) {
     // Actualizar el resumen visual rápido (4 tarjetas superiores)
     actualizarStatsAlumno(promedio, aprobadas, total, insignias);
 
-    // Guardar datos para el botón de exportar PDF
+    // Guardar datos para el botón de exportar PDF (portafolio)
+    // La ruta MATLAB se lee de localStorage (respaldo local de guardarRutaMatlab)
+    let rutaMatlab = [];
+    try {
+        const usuarioActual = firebase.auth().currentUser;
+        if (usuarioActual) {
+            rutaMatlab = JSON.parse(
+                localStorage.getItem(`rutaMatlab:${usuarioActual.uid}`) || "[]",
+            );
+        }
+    } catch { /* sin ruta registrada todavía */ }
+
     window.__datosProgreso = {
-        evaluaciones: evaluaciones.map(ev => ({
+        evaluaciones: EVALUACIONES.map(ev => ({
             nombre: ev.nombre,
             nota: realizadas[ev.id] ? realizadas[ev.id].nota : null,
             aprobada: realizadas[ev.id] ? (realizadas[ev.id].nota || 0) >= NODO_APROBADO : false,
             intentos: realizadas[ev.id] ? realizadas[ev.id].intentos : null
         })),
-        insignias: insignias
+        insignias: insignias,
+        diagnostico: {
+            pre: realizadas["diagnostico-pre"] ? realizadas["diagnostico-pre"].nota : null,
+            post: realizadas["diagnostico-post"] ? realizadas["diagnostico-post"].nota : null,
+        },
+        rutaMatlab: rutaMatlab,
     };
 
     // Conectar el botón de exportar PDF
@@ -494,7 +526,9 @@ function renderizarInsignias(realizadas, promedio) {
                     aprobadas: aprobadas,
                     total: total,
                     evaluaciones: window.__datosProgreso.evaluaciones,
-                    insignias: insignias
+                    insignias: insignias,
+                    diagnostico: window.__datosProgreso.diagnostico,
+                    rutaMatlab: window.__datosProgreso.rutaMatlab
                 });
 
             } catch (error) {

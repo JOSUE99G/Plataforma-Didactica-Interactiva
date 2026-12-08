@@ -14,6 +14,8 @@ const path = require("path");
 
 const crypto = require("crypto");
 
+const os = require("os");
+
 /* ============================================================
    CONFIGURACIÓN
    ============================================================ */
@@ -62,9 +64,32 @@ cargarDatos();
    UTILIDADES
    ============================================================ */
 
+/* Contraseñas con scrypt + sal por usuario (Node puro, sin
+   dependencias). Formato: scrypt$<salHex>$<hashHex>. Las cuentas
+   viejas con SHA-256 se verifican y se migran al primer login. */
 function hashPassword(contrasena) {
-  return crypto.createHash("sha256").update(contrasena).digest("hex");
+  const sal = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(String(contrasena), sal, 64).toString("hex");
+  return `scrypt$${sal}$${hash}`;
 }
+
+function verificarPassword(contrasena, almacenada) {
+  if (!almacenada) return false;
+  if (almacenada.startsWith("scrypt$")) {
+    const [, sal, hash] = almacenada.split("$");
+    const calculado = crypto.scryptSync(String(contrasena), sal, 64);
+    const esperado = Buffer.from(hash, "hex");
+    return (
+      calculado.length === esperado.length &&
+      crypto.timingSafeEqual(calculado, esperado)
+    );
+  }
+  // Legado SHA-256 (cuentas creadas antes de esta versión)
+  const legado = crypto.createHash("sha256").update(String(contrasena)).digest("hex");
+  return legado === almacenada;
+}
+
+const REGEX_CORREO_INSTITUCIONAL = /^[^\s@]+@uce\.edu\.ec$/i;
 
 function hashConSesion(correo) {
   return crypto
@@ -128,6 +153,18 @@ function obtenerColeccion(ruta) {
     return datos.clase;
   }
 
+  if (partes[0] === "usuarios" && partes.length === 1) {
+    datos.usuarios = datos.usuarios || {};
+
+    return datos.usuarios;
+  }
+
+  if (partes[0] === "cursos") {
+    datos.cursos = datos.cursos || {};
+
+    return datos.cursos;
+  }
+
   return null;
 }
 
@@ -148,38 +185,6 @@ const servidorAPI = http.createServer(async (req, res) => {
   if (url.pathname === "/api/ping")
     return json(res, 200, { ok: true, modo: "local" });
 
-  /* --- PUENTE FUSION 360 ---
-     POST /api/comandos-robot  { base, hombro, codo, ... }
-     GET  /api/comandos-robot  → último comando publicado
-     El add-in ReceptorFusion lee aquí y mueve los joints del
-     ensamblaje. Si Fusion prefiere archivo, puede también leer
-     comandos-robot.json del disco (mismo contenido). */
-
-  if (url.pathname === "/api/comandos-robot") {
-    if (req.method === "POST") {
-      const cuerpo = await leerCuerpo(req);
-
-      datos.comandosRobot = { ...cuerpo, recibidoEn: Date.now() };
-
-      guardarDatos();
-
-      // Escribir también el archivo puente para el add-in de Fusion
-      const rutaPuente = path.join(__dirname, "comandos-robot.json");
-
-      try {
-        fs.writeFileSync(rutaPuente, JSON.stringify(datos.comandosRobot, null, 2));
-      } catch (e) {
-        console.error("No se pudo escribir comandos-robot.json:", e.message);
-      }
-
-      return json(res, 200, { ok: true });
-    }
-
-    if (req.method === "GET") {
-      return json(res, 200, datos.comandosRobot || {});
-    }
-  }
-
   /* --- Login / Registro --- */
 
   if (url.pathname === "/api/login" && req.method === "POST") {
@@ -189,36 +194,78 @@ const servidorAPI = http.createServer(async (req, res) => {
 
     const cuenta = datos.usuarios[uid];
 
-    if (!cuenta || cuenta.password !== hashPassword(password)) {
+    if (!cuenta || !verificarPassword(password, cuenta.password)) {
       return json(res, 401, { error: "Credenciales inválidas" });
     }
 
+    // Migración transparente: cuenta legada SHA-256 → scrypt
+    if (!cuenta.password.startsWith("scrypt$")) {
+      cuenta.password = hashPassword(password);
+      guardarDatos();
+    }
+
     return json(res, 200, {
-      usuario: { uid, correo, displayName: cuenta.nombre },
+      usuario: {
+        uid,
+        correo,
+        displayName: cuenta.nombre,
+        rol: cuenta.rol || "estudiante",
+        estado: cuenta.estado || "activo",
+        cursoId: cuenta.cursoId || null,
+      },
     });
   }
 
   if (url.pathname === "/api/registro" && req.method === "POST") {
-    const { correo, password } = await leerCuerpo(req);
+    const { correo, password, nombre, rol, cursoId } = await leerCuerpo(req);
 
-    const uid = hashConSesion(correo);
+    const correoLimpio = String(correo || "").trim().toLowerCase();
+    const rolValido = rol === "docente" ? "docente" : "estudiante";
+
+    if (!REGEX_CORREO_INSTITUCIONAL.test(correoLimpio)) {
+      return json(res, 400, {
+        error: "Usa tu correo institucional @uce.edu.ec",
+      });
+    }
+    if (!password || String(password).length < 8) {
+      return json(res, 400, {
+        error: "La contraseña debe tener mínimo 8 caracteres",
+      });
+    }
+
+    const uid = hashConSesion(correoLimpio);
 
     if (datos.usuarios[uid]) {
       return json(res, 409, { error: "La cuenta ya existe" });
     }
 
     datos.usuarios[uid] = {
-      correo,
+      correo: correoLimpio,
 
       password: hashPassword(password),
 
-      nombre: correo.split("@")[0],
+      nombre: (nombre && String(nombre).trim()) || correoLimpio.split("@")[0],
+
+      rol: rolValido,
+
+      // El docente entra directo; el estudiante espera admisión
+      estado: rolValido === "docente" ? "activo" : "pendiente",
+
+      cursoId: cursoId ? String(cursoId).toUpperCase() : null,
     };
 
     guardarDatos();
 
+    const cuenta = datos.usuarios[uid];
     return json(res, 200, {
-      usuario: { uid, correo, displayName: datos.usuarios[uid].nombre },
+      usuario: {
+        uid,
+        correo: correoLimpio,
+        displayName: cuenta.nombre,
+        rol: cuenta.rol,
+        estado: cuenta.estado,
+        cursoId: cuenta.cursoId,
+      },
     });
   }
 
@@ -261,8 +308,8 @@ const servidorAPI = http.createServer(async (req, res) => {
 
   /* --- Añadir: /api/add/{ruta} --- */
 
-  if (partes[1] === "add" && partes.length === 3 && req.method === "POST") {
-    const ruta = partes[2];
+  if (partes[1] === "add" && partes.length >= 3 && req.method === "POST") {
+    const ruta = partes.slice(2).join("/");
 
     const coleccion = obtenerColeccion(ruta);
 
@@ -281,8 +328,8 @@ const servidorAPI = http.createServer(async (req, res) => {
 
   /* --- Listar: /api/lista/{ruta} --- */
 
-  if (partes[1] === "lista" && partes.length === 3 && req.method === "GET") {
-    const ruta = partes[2];
+  if (partes[1] === "lista" && partes.length >= 3 && req.method === "GET") {
+    const ruta = partes.slice(2).join("/");
 
     const coleccion = obtenerColeccion(ruta);
 
@@ -310,6 +357,10 @@ const MIME = {
   ".css": "text/css",
 
   ".js": "text/javascript",
+
+  ".mjs": "text/javascript",
+
+  ".woff2": "font/woff2",
 
   ".json": "application/json",
 
@@ -360,8 +411,21 @@ servidorWeb.listen(PUERTO_WEB, () => {
   console.log(`\n${"=".repeat(50)}`);
   console.log(`  PLATAFORMA DIDÁCTICA — MODO LABORATORIO`);
   console.log(`${"=".repeat(50)}`);
-  console.log(`  🌐 Abre en el navegador:  http://localhost:${PUERTO_WEB}`);
+  console.log(`  🌐 En esta PC:            http://localhost:${PUERTO_WEB}`);
+
+  // Dirección de la red del laboratorio: desde otras PCs del
+  // aula se entra con http://<esta-IP>:8080 (sin internet).
+  const interfaces = os.networkInterfaces();
+  for (const lista of Object.values(interfaces)) {
+    for (const datos of lista || []) {
+      if (datos.family === "IPv4" && !datos.internal) {
+        console.log(`  🌐 En la red del aula:     http://${datos.address}:${PUERTO_WEB}`);
+      }
+    }
+  }
+
   console.log(`  📁 Datos guardados en:    datos-laboratorio.json`);
+  console.log(`  💾 Respaldo rápido:       node respaldar-datos.js`);
   console.log(`  🛑 Para detener:          Ctrl + C`);
   console.log(`${"=".repeat(50)}\n`);
 });

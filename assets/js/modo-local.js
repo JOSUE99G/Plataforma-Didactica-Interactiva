@@ -68,13 +68,13 @@ const authLocal = {
     return { user: usuarioLocal };
   },
 
-  async createUserWithEmailAndPassword(correo, password) {
+  async createUserWithEmailAndPassword(correo, password, extra = {}) {
     const res = await fetch(`${API_BASE}/registro`, {
       method: "POST",
 
       headers: { "Content-Type": "application/json" },
 
-      body: JSON.stringify({ correo, password }),
+      body: JSON.stringify({ correo, password, ...extra }),
     });
 
     if (!res.ok) throw new Error("No se pudo crear la cuenta");
@@ -116,6 +116,12 @@ class DocRefLocal {
     this.ruta = ruta;
 
     this.id = id;
+  }
+
+  // Subcolección: usuarios/{uid}/evaluaciones, /logros, /rutaMatlab…
+  // (sin esto, guardar notas e insignias fallaba en modo laboratorio)
+  collection(nombre) {
+    return new ColRefLocal(`${this.ruta}/${this.id}/${nombre}`);
   }
 
   async get() {
@@ -203,6 +209,21 @@ const dbLocal = {
     return new ColRefLocal(ruta);
   },
 
+  // Batch mínimo: acumula escrituras y las aplica al commit
+  batch() {
+    const operaciones = [];
+    return {
+      set(refDoc, datos) {
+        operaciones.push([refDoc, datos]);
+      },
+      async commit() {
+        for (const [refDoc, datos] of operaciones) {
+          await refDoc.set(datos);
+        }
+      },
+    };
+  },
+
   doc(ruta) {
     const partes = ruta.split("/");
 
@@ -217,18 +238,21 @@ const dbLocal = {
    OBJETO COMPATIBLE: se asigna a window.firebase si no existe
    ============================================================ */
 
+// El código de la plataforma usa firebase.firestore.FieldValue
+// (p. ej. quiz-comun.js al guardar notas): en Firebase real eso
+// cuelga de la función firestore(), no de un objeto aparte.
+const firestoreLocal = () => dbLocal;
+
+firestoreLocal.FieldValue = {
+  serverTimestamp: () => new Date().toISOString(),
+};
+
 window.firebaseModoLocal = {
   apps: [1], // para el guard de inicialización
 
   auth: () => authLocal,
 
-  firestore: () => dbLocal,
-
-  firestore_: {
-    FieldValue: {
-      serverTimestamp: () => new Date().toISOString(),
-    },
-  },
+  firestore: firestoreLocal,
 
   GoogleAuthProvider: function () {},
 };

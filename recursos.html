@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plataforma Didáctica</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Plataforma Didáctica</title>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
@@ -283,11 +284,11 @@
     </main>
 
     <!-- 🔥 FIREBASE (OBLIGATORIO) -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="assets/vendor/firebase/firebase-firestore.js"></script>
 
     <script src="assets/js/firebase-config.js"></script>
 
@@ -295,19 +296,8 @@
 
    
 
-    <!-- 🔥 PROTECCIÓN DE ACCESO -->
-    <script>
-        firebase.auth().onAuthStateChanged((user) => {
-
-            if (!user) {
-                window.location.href = "index.html";
-            } else {
-                document.getElementById("userName").textContent =
-                    "Bienvenido: " + (user.displayName || "Estudiante");
-            }
-
-        });
-    </script>
+    <!-- 🔥 PROTECCIÓN DE ACCESO (compartida) -->
+    <script src="assets/js/guardia-acceso.js"></script>
 
     <!-- 🔥 LOGOUT -->
     <script src="assets/js/logout.js"></script>

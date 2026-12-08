@@ -1,19 +1,31 @@
-# 🖥️ Despliegue en el Laboratorio (sin internet)
+# Despliegue en el Laboratorio de Robótica (sin internet)
 
-La plataforma tiene **dos modos de operación con detección automática**:
+> **Decisión de despliegue (recomendación de revisión de tesis):** la
+> plataforma **no depende de GitHub Pages ni de Firebase públicos**.
+> El despliegue principal vive en la PC del laboratorio, en la red del
+> aula, sin internet. GitHub Pages queda solo como **espejo demostrativo**
+> opcional para la sustentación.
 
-| Modo               | Cuándo se activa                         | Dónde viven los datos                     |
-| ------------------ | ---------------------------------------- | ----------------------------------------- |
-| ☁️ **Nube**        | El servidor local no responde            | Firebase (como siempre)                   |
-| 🏠 **Laboratorio** | `servidor-laboratorio.js` está corriendo | Archivo `datos-laboratorio.json` en la PC |
+## Cómo quedó resuelta la dependencia de servicios externos
 
-Al abrir la página, `firebase-config.js` hace un "ping" al servidor local (1.5s de timeout). Si responde → modo laboratorio; si no → modo nube. **No hay que configurar nada**: el mismo código funciona en ambos escenarios.
+| Componente | Antes (CDN público) | Ahora (local) |
+|---|---|---|
+| Íconos Font Awesome | cdnjs.cloudflare.com | `assets/vendor/fontawesome/` |
+| Firebase JS SDK | gstatic.com | `assets/vendor/firebase/` |
+| Chart.js / jsPDF | CDN | `assets/vendor/` |
+|three.js | (ya local, recortado) | `assets/three/` |
+| Datos y cuentas | Firebase (nube) | `servidor-laboratorio.js` + `datos-laboratorio.json` |
+| Servidor web | GitHub Pages | Node en la PC del aula (`:8080` + API `:3000`) |
 
-## 🚀 Puesta en marcha en el laboratorio (3 pasos)
+Ver `assets/vendor/NOTICE.txt` con fuentes y licencias. La detección de
+modo sigue siendo automática: si el servidor local responde, todo corre
+en local; GitHub Pages/Firebase solo se usan en el espejo demostrativo.
 
-1. **Copiar el proyecto** a la PC del laboratorio (pendrive o `git clone`).
-2. **Instalar Node.js** una sola vez (viene con instalador para Windows: https://nodejs.org).
-3. **Ejecutar:**
+## Puesta en marcha (3 pasos, una sola vez)
+
+1. **Copiar el proyecto** a la PC del docente (pendrive o `git clone`).
+2. **Instalar Node.js LTS** una vez (https://nodejs.org).
+3. **Doble clic en `iniciar-laboratorio.bat`** (Windows) o:
 
 ```bash
 node servidor-laboratorio.js
@@ -25,41 +37,56 @@ Salida esperada:
 ==================================================
   PLATAFORMA DIDÁCTICA — MODO LABORATORIO
 ==================================================
-  🌐 Abre en el navegador:  http://localhost:8080
+  🌐 En esta PC:            http://localhost:8080
+  🌐 En la red del aula:     http://192.168.x.x:8080
   📁 Datos guardados en:    datos-laboratorio.json
 ```
 
-Los estudiantes abren `http://localhost:8080` en cualquier navegador de la red del laboratorio (o `http://IP-DE-LA-PC:8080` desde otras máquinas).
+Los estudiantes abren la dirección de la red del aula desde cualquier PC
+del laboratorio. Al arrancar, la plataforma detecta el servidor local y
+opera sin internet (verificado: íconos, gráficos y 3D incluidos).
 
-## 👨‍🏫 Control del docente
+## Datos, respaldo y ciclo académico
 
-**1. Administrar cuentas** — el docente edita `datos-laboratorio.json` (o puede pedir a los estudiantes registrarse desde la pantalla de login normal, que también funciona en modo local).
+- **Base de datos del aula:** `datos-laboratorio.json` (cuentas, notas,
+  archivos `.m`, insignias y ruta MATLAB). Es un solo archivo portable.
+- **Respaldo con un comando:**
 
-**2. Ver el progreso de todos** — la página `docente.html` sigue funcionando en modo local: lee la colección `clase` (que en local vive en el JSON).
+  ```bash
+  node respaldar-datos.js
+  ```
 
-**3. Respaldar la clase completa** — copiar `datos-laboratorio.json` = copia de seguridad total (notas, archivos .m, insignias). Se puede llevar en un pendrive, restaurar, o abrir con Excel.
+  Crea `respaldos/datos-<fecha>.json`. Restaurar = detener el servidor,
+  reemplazar el archivo y volver a arrancar.
+- **Nuevo semestre:** renombrar/borrar `datos-laboratorio.json` y el
+  servidor inicia limpio (guardar antes un respaldo del semestre anterior).
+- **Actualizar la plataforma:** copiar la carpeta nueva conservando
+  `datos-laboratorio.json` y la carpeta `respaldos/`; reiniciar.
 
-**4. Restablecer un semestre** — borrar el archivo y la plataforma inicia limpia.
+## Panel del docente
 
-**5. Control de acceso físico** — como todo corre en la PC del laboratorio, el docente controla quién tiene cuenta: se dan de alta manualmente o se desactivan editando el JSON.
+- `docente.html` muestra el progreso de la clase desde el mismo almacén
+  local (colección `clase` del JSON).
+- **Ruta MATLAB desbloqueable:** cada estudiante abre las prácticas 2 y 3
+  al ejecutar la anterior sin errores; el docente puede desbloquear las 3
+  de una vez con el botón por estudiante del panel.
+- Cuentas: registro normal desde el login (modo local) o edición directa
+  del JSON por el docente.
 
-## 🔐 Recomendación de seguridad para la versión local
+## Solución de problemas
 
-El servidor actual usa hash SHA-256 simple (didáctico, suficiente para un laboratorio cerrado). Si el docente quiere más rigor, el siguiente paso sería:
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| La página abre en modo nube (lento o sin login local) | El servidor no está corriendo en esta PC | Ejecutar `iniciar-laboratorio.bat` y recargar |
+| "Puerto en uso" al arrancar | Otro proceso en 8080/3000 | Cerrar el otro servidor o cambiar `PUERTO_WEB`/`PUERTO_API` en `servidor-laboratorio.js` |
+| Otra PC no abre la dirección IP | Firewall de Windows o redes distintas | Permitir Node.js en el firewall la primera vez; verificar misma red Wi-Fi/LAN |
+| Los estudiantes no ven el robot 3D | WebGL desactivado en el navegador | Usar Chrome/Edge actualizados; el resto de la plataforma sigue funcionando |
+| Se olvidó la contraseña de un estudiante | — | El docente edita el JSON (campo `password` es hash; mejor: borrar el usuario del JSON y pedirle registrarse de nuevo) |
 
-- Sustituir el hash por `crypto.scrypt` (está en Node, sin dependencias)
-- Agregar un endpoint `/api/crear-usuario-docente` con contraseña maestra
-- Servir por HTTPS local con certificado autofirmado
+## Seguridad (ámbito del laboratorio)
 
-## 📦 Doble despliegue (lo mejor de ambos mundos)
-
-Puedes mantener **ambos despliegues con el mismo código**:
-
-- **GitHub Pages** → demo pública para la tesis, con Firebase (los datos van a la nube)
-- **Laboratorio** → uso real con estudiantes, servidor local, datos en la PC del docente
-
-La detección automática hace que el mismo `index.html` funcione en ambos sin cambios.
-
-## ⚠️ Nota sobre el modo embebido del visor
-
-En modo laboratorio, los módulos ES (`import/export`) funcionan igual (el servidor Node sirve los archivos con el MIME correcto — ya configurado en `servidor-laboratorio.js`).
+- El servidor se sirve **solo en la red del aula**; no exponerlo a internet.
+- Contraseñas con hash SHA-256 (didáctico). Mejora futura sugerida:
+  `crypto.scrypt` con sal por usuario (sin dependencias, Node lo incluye).
+- El control de acceso real en el aula es físico: la PC y la red quedan
+  bajo custodia del docente encargado.

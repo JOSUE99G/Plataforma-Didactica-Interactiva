@@ -6,11 +6,12 @@
     <!-- Metaetiqueta que hace que el sitio sea responsive, adaptándose a diferentes tamaños de pantalla -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Enlace al archivo de CSS de Font Awesome para usar los íconos sociales -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <link href="assets/vendor/fontawesome/css/all.min.css" rel="stylesheet">
     <!-- Enlace al archivo de CSS externo llamado style.css donde se definen los estilos personalizados -->
     <link rel="stylesheet" href="style.css">
     <!-- Título de la página que aparecerá en la pestaña del navegador -->
-    <title>Plataforma Didáctica — Laboratorio de Robótica Dobot</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Plataforma Didáctica — Laboratorio de Robótica Dobot</title>
 </head>
 <body>
 
@@ -25,11 +26,28 @@
                 
                 <!-- Texto que indica que el usuario también puede registrarse con su correo -->
                 <span>o usa tu correo para registrarte</span>
-                
+
+                <!-- Acceso separado por rol -->
+                <div class="rol-tabs" id="rolTabsRegistro">
+                    <button type="button" class="rol-tab activo" data-rol="estudiante">
+                        <i class="fa-solid fa-graduation-cap"></i> Estudiante
+                    </button>
+                    <button type="button" class="rol-tab" data-rol="docente">
+                        <i class="fa-solid fa-chalkboard-user"></i> Docente
+                    </button>
+                </div>
+                <p id="ayudaRolRegistro" class="rol-ayuda">Pide a tu docente el código y la clave del curso. Tu solicitud la aprueba él.</p>
+
                 <!-- Campos de entrada para el nombre, correo electrónico y contraseña -->
-                <input type="text" id="registerName" placeholder="Nombre completo">
-                <input type="email" id="registerEmail" placeholder="ejemplo@email.com">
-                <input type="password" id="registerPassword" placeholder="Contraseña">
+                <input type="text" id="registerName" placeholder="Nombre completo" autocomplete="name">
+                <input type="email" id="registerEmail" placeholder="tu.correo@uce.edu.ec" autocomplete="email">
+                <input type="password" id="registerPassword" placeholder="Contraseña (mín. 8 caracteres)" autocomplete="new-password">
+
+                <!-- Solo estudiantes: inscripción a un curso del docente -->
+                <div id="camposEstudiante">
+                    <input type="text" id="registerCodigo" placeholder="Código del curso (ej. LAB-2026-A)" autocomplete="off">
+                    <input type="password" id="registerClave" placeholder="Clave del curso" autocomplete="off">
+                </div>
                 
                 <!-- Botón para enviar el formulario de registro -->
                 <button id="registerButton">Registrarse</button>
@@ -52,14 +70,22 @@
                 
                 <!-- Texto que indica que también se puede usar un correo y contraseña -->
                 <span>o usa tu correo y contraseña</span>
-                
+
+                <!-- Acceso separado por rol -->
+                <div class="rol-tabs" id="rolTabsLogin">
+                    <button type="button" class="rol-tab activo" data-rol="estudiante">
+                        <i class="fa-solid fa-graduation-cap"></i> Estudiante
+                    </button>
+                    <button type="button" class="rol-tab" data-rol="docente">
+                        <i class="fa-solid fa-chalkboard-user"></i> Docente
+                    </button>
+                </div>
+
                 <!-- Campos de entrada para el correo electrónico y la contraseña -->
-                <input type="email" id="loginEmail" placeholder="ejemplo@email.com">
-                <input type="password" id="loginPassword" placeholder="Contraseña">
+                <input type="email" id="loginEmail" placeholder="tu.correo@uce.edu.ec" autocomplete="email">
+                <input type="password" id="loginPassword" placeholder="Contraseña" autocomplete="current-password">
                 
-                <!-- Enlace para recuperar la contraseña en caso de olvido -->
-              <!--  <a href="forgot.html" id="forgotPassword">Olvidaste tu contraseña?</a>-->
-                
+
                 <!-- Botón para enviar el formulario de inicio de sesión -->
                 <button id="loginButton">Iniciar Sesión</button>
 
@@ -84,6 +110,11 @@
                     <h1>Bienvenido</h1>
                     <!-- Descripción que invita a ingresar los datos para usar la plataforma -->
                     <p>Ingresa tus datos para acceder a la plataforma</p>
+                    <ul class="login-features">
+                        <li><i class="fa-solid fa-robot"></i> Gemelo 3D del Magician Lite</li>
+                        <li><i class="fa-solid fa-terminal"></i> Laboratorio MATLAB paso a paso</li>
+                        <li><i class="fa-solid fa-chart-line"></i> Progreso y evaluaciones</li>
+                    </ul>
                     <!-- Botón oculto para acceder al formulario de inicio de sesión -->
                     <button class="hidden" id="login">Iniciar Sesión</button>
                 </div>
@@ -94,6 +125,11 @@
                     <h1>Hola!</h1>
                     <!-- Descripción que invita a registrarse con sus datos -->
                     <p>Registra tu cuenta usando tu información personal</p>
+                    <ul class="login-features">
+                        <li><i class="fa-solid fa-cube"></i> Cinemática 4 GDL interactiva</li>
+                        <li><i class="fa-solid fa-clipboard-check"></i> Quizzes por módulo</li>
+                        <li><i class="fa-solid fa-flask"></i> Prácticas antes del brazo físico</li>
+                    </ul>
                     <!-- Botón oculto para acceder al formulario de registro -->
                     <button class="hidden" id="register">Registrarse</button>
                 </div>
@@ -101,31 +137,26 @@
         </div>
     </div>
 
+    <p class="login-pie">
+        <i class="fa-solid fa-graduation-cap"></i>
+        Laboratorio de Robótica · Universidad Central del Ecuador ·
+        Práctica virtual previa al Dobot Magician Lite
+    </p>
+
     <!-- Firebase SDKs - versión compat (todo igual) -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
 
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="assets/vendor/firebase/firebase-auth.js"></script>
 
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+<script src="assets/vendor/firebase/firebase-firestore.js"></script>
 
 <script src="assets/js/firebase-config.js"></script>
 
-    <script>
-    const firebaseConfig = {
-    apiKey: "AIzaSyAFPRQMxKeYuXCAxATEM5E92CMTpHVvogk",
-    authDomain: "robotica-lab-mecatronica.firebaseapp.com",
-    projectId: "robotica-lab-mecatronica",
-    storageBucket: "robotica-lab-mecatronica.firebasestorage.app",
-    messagingSenderId: "856148247166",
-    appId: "1:856148247166:web:47902d9745e8fe272c4e2f"
-    };
-
-   
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.firestore(); 
-    </script>
+    <!-- La inicialización vive solo en firebase-config.js
+     (aquí había una segunda initializeApp que colisionaba con la suya) -->
 
     <!-- Tus scripts -->
+    <script src="assets/js/cursos.js"></script>
     <script src="scripts/toggle.js"></script>
     <script src="scripts/autenticacion.js"></script>
 

@@ -1,41 +1,59 @@
 /* ============================================================
-   Dobot Magician Lite — modelo cinemático Three.js
-   Jerarquía de grupos anidados, pivotes en los ejes reales.
+   Dobot Magician Lite — modelo cinemático Three.js fiel al real:
+   paralelogramo de 4 eslabones. El cabezal se mantiene nivelado
+   (herramienta vertical) compensando el pitch del antebrazo,
+   igual que la biela física del robot.
+
+   LA CONVENCIÓN DE ÁNGULOS VIVE EN ../kinematics.js:
+   - J2 = 0 → brazo trasero vertical; positivo inclina adelante.
+   - J3 = 0 → antebrazo horizontal adelante; positivo baja.
+   - J1/J4 con los topes oficiales (ver LIMITES allí).
+   aplicarAngulos() traduce esa convención a rotaciones Three.js:
+     α2 (dirección brazo, desde +X)  = 90° − J2
+     α3 (dirección antebrazo)        = −J3
+     j2.rotation.z = α2
+     j3.rotation.z = α3 − α2
+     cabezal.rotation.z = −α3   (paralelogramo: cabezal nivelado)
+     pivotJ4.rotation.y = J4    (roll alrededor de la herramienta)
+
+   MARCO THREE.JS: X = frente, Y = arriba, Z = lateral.
+   Conversión a coordenadas Dobot (X frente, Y lateral, Z altura):
+   three.z = −Dobot.Y  (por eso J1 positivo gira hacia +Y Dobot).
 
    ESPECIFICACIONES (mm):
-   - Base cuadrada 150×150, alto 70, borde inferior negro
+   - Base cuadrada 146×146 (ficha oficial), alto 70
    - Altura suelo→eje J2: 107 (J1 en y=70 + torreta 37)
-   - Eslabón trasero (J2→J3): L1 = 150
-   - Eslabón delantero (J3→efector): L2 = 150
-   - Rmax horizontal: 340 | Altura máx: ~250 | Prof: -150
-
-   MARCO DE REFERENCIA:
-   - Y hacia arriba (escena estándar Three.js)
-   - El frente del robot mira a +X
-   - J2 y J3 rotan sobre el eje Z (pitch)
-   - J1 yaw sobre Y, J4 roll sobre el eje de la herramienta
-
-   Para una escena con Z arriba (Z-up), ver la constante
-   CONFIG.EJE_ALTURA al final del archivo.
+   - Brazo trasero (J2→J3): 150 · Antebrazo (J3→cabezal): 150
+   - Alcance máximo oficial: 340 mm
    ============================================================ */
 
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 import { scene } from "./scene.js";
 
+import {
+  DIMENSIONES,
+  POSTURA_INICIAL,
+  clampAngulos,
+  cartesianoAAngulos,
+} from "../kinematics.js";
+
 /* ============================================================
-   CONSTANTES CINEMÁTICAS (mm)
+   CONSTANTES DEL MODELO (mm)
    ============================================================ */
 
 const K = {
-  BASE_XY: 150, // lado de la base cuadrada
+  BASE_XY: 146, // lado de la base cuadrada (ficha oficial)
   BASE_ALTO: 70, // altura de la base
   TORRETA_ALTO: 37, // J1 (70) -> eje J2 (107 total)
-  ALTURA_J2: 107, // altura del eje J2 desde el suelo
-  L1: 150, // eslabón trasero (J2 -> J3)
-  L2: 150, // eslabón delantero (J3 -> efector)
-  RMAX: 340, // alcance horizontal máximo
+  ALTURA_J2: DIMENSIONES.ALTURA_HOMBRO,
+  L1: DIMENSIONES.L1, // hombro -> codo
+  L2: DIMENSIONES.L2, // codo -> cabezal
+  RMAX: 340, // alcance horizontal máximo (oficial)
 };
+// Origen J4 respecto al fin del antebrazo, en el marco nivelado
+// del cabezal: +22 mm hacia adelante, −4 mm en vertical.
+const OFFSET_J4 = { x: DIMENSIONES.OFFSET_RADIAL, y: DIMENSIONES.OFFSET_VERTICAL };
 
 /* ============================================================
    MATERIALES — blanco mate + amarillo + negro
@@ -156,29 +174,133 @@ function esfera(r, material) {
 }
 
 /* ============================================================
-   EFECTOR FINAL (ventosa por defecto)
+   ETIQUETAS EDUCATIVAS J1–J4 (sprites siempre de frente)
+   ============================================================ */
+
+function crearEtiqueta(texto) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.beginPath();
+  ctx.roundRect(6, 14, 244, 68, 34);
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#0c2d69";
+  ctx.stroke();
+
+  ctx.fillStyle = "#0c2d69";
+  ctx.font = "bold 44px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(texto, 128, 50);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }),
+  );
+  sprite.scale.set(46, 17, 1);
+  sprite.renderOrder = 20;
+  return sprite;
+}
+
+/* ============================================================
+   HERRAMIENTAS DEL EFECTOR FINAL (intercambiables)
+   Se construyen hacia +X local de bloqueMuneca (que el pitch
+   fijo orienta hacia abajo). Solo una visible a la vez.
    ============================================================ */
 
 function crearVentosa() {
   const g = new THREE.Group();
+  g.name = "herramienta_ventosa";
 
-  // Portaherramientas
-  const porta = cilindro(10, 14, M.gris);
-
+  const porta = cilindro(9, 12, M.gris);
   porta.rotation.z = Math.PI / 2;
-
-  porta.position.x = 8;
-
+  porta.position.x = 6;
   g.add(porta);
 
-  // Copa
-  const copa = esfera(11, M.ventosa);
+  const collar = cilindro(11, 6, M.negro);
+  collar.rotation.z = Math.PI / 2;
+  collar.position.x = 13;
+  g.add(collar);
 
+  const vastago = cilindro(5, 12, M.gris);
+  vastago.rotation.z = Math.PI / 2;
+  vastago.position.x = 20;
+  g.add(vastago);
+
+  // Copa de succión: esfera achatada + labio oscuro en la boca
+  const copa = esfera(12, M.ventosa);
   copa.scale.set(0.55, 1, 1);
-
-  copa.position.x = 22;
-
+  copa.position.x = 30;
   g.add(copa);
+
+  const labio = new THREE.Mesh(new THREE.TorusGeometry(10, 2.2, 10, 32), M.negro);
+  labio.rotation.y = Math.PI / 2;
+  labio.position.x = 36;
+  labio.castShadow = true;
+  g.add(labio);
+
+  return g;
+}
+
+function crearMarcador() {
+  const g = new THREE.Group();
+  g.name = "herramienta_marcador";
+
+  const porta = cilindro(9, 10, M.gris);
+  porta.rotation.z = Math.PI / 2;
+  porta.position.x = 5;
+  g.add(porta);
+
+  const cuerpoMat = mat(0x1c2733, 0.35);
+  const cuerpo = cilindro(5, 34, cuerpoMat);
+  cuerpo.rotation.z = Math.PI / 2;
+  cuerpo.position.x = 24;
+  g.add(cuerpo);
+
+  const anillo = cilindro(6, 5, M.amarillo);
+  anillo.rotation.z = Math.PI / 2;
+  anillo.position.x = 14;
+  g.add(anillo);
+
+  // Punta cónica (el cono nace apuntando +Y: rotar −90° en Z → +X)
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(3.6, 12, 20), mat(0x2e7d32, 0.5));
+  punta.rotation.z = -Math.PI / 2;
+  punta.position.x = 46;
+  punta.castShadow = true;
+  g.add(punta);
+
+  const nib = new THREE.Mesh(new THREE.ConeGeometry(1.8, 6, 14), M.negro);
+  nib.rotation.z = -Math.PI / 2;
+  nib.position.x = 54;
+  nib.castShadow = true;
+  g.add(nib);
+
+  return g;
+}
+
+function crearGarra() {
+  const g = new THREE.Group();
+  g.name = "herramienta_garra";
+
+  const hub = cilindro(10, 12, M.gris);
+  hub.rotation.z = Math.PI / 2;
+  hub.position.x = 6;
+  g.add(hub);
+
+  // Palma de la garra: las tenazas (entorno-fisico) se montan
+  // sobre este grupo y se abren/cierran con los pivotes locales.
+  const palma = caja(16, 22, 30, M.gris, 4);
+  palma.position.x = 16;
+  g.add(palma);
+
+  const franja = caja(17, 5, 31, M.amarillo);
+  franja.position.x = 16;
+  g.add(franja);
 
   return g;
 }
@@ -197,13 +319,27 @@ export function crearDobotMagicianLite() {
      1. BASE FIJA (150×150×70, borde inferior negro)
      ============================================================ */
 
-  const baseMesh = caja(K.BASE_XY, K.BASE_ALTO, K.BASE_XY, M.blanco);
+  const baseMesh = caja(K.BASE_XY, K.BASE_ALTO, K.BASE_XY, M.blanco, 8);
 
   baseMesh.position.y = K.BASE_ALTO / 2;
 
   baseMesh.name = "baseMesh";
 
   grupo.add(baseMesh);
+
+  // Logo frontal amarillo (como el del Lite real) sobre la cara +X
+  const logoBase = caja(2, 15, 58, M.amarillo);
+  logoBase.position.set(K.BASE_XY / 2 + 1, 40, 0);
+  grupo.add(logoBase);
+
+  // Tornillos de la tapa superior de la base
+  for (const sx of [-58, 58]) {
+    for (const sz of [-58, 58]) {
+      const tornillo = cilindro(3, 3, M.gris, 6);
+      tornillo.position.set(sx, K.BASE_ALTO + 1, sz);
+      grupo.add(tornillo);
+    }
+  }
 
   // Borde inferior negro
   const bordeNegro = caja(K.BASE_XY + 4, 10, K.BASE_XY + 4, M.negro);
@@ -225,7 +361,7 @@ export function crearDobotMagicianLite() {
   grupo.add(pivotJ1);
 
   // Torreta giratoria blanca (37mm: total 107 hasta eje J2)
-  const torreta = caja(60, K.TORRETA_ALTO, 44, M.blanco);
+  const torreta = caja(60, K.TORRETA_ALTO, 44, M.blanco, 6);
 
   torreta.position.y = K.TORRETA_ALTO / 2;
 
@@ -252,10 +388,11 @@ export function crearDobotMagicianLite() {
 
   pivotJ1.add(pivotJ2);
 
-  // Disco del hombro con anillo amarillo
-  const discoJ2 = cilindro(20, 12, M.blanco);
+  // Disco del hombro: su eje es el eje de pitch (Z lateral local).
+  // El cilindro viene con eje Y: rotar en X lo deja en Z.
+  const discoJ2 = cilindro(20, 26, M.blanco);
 
-  discoJ2.rotation.z = Math.PI / 2;
+  discoJ2.rotation.x = Math.PI / 2;
 
   pivotJ2.add(discoJ2);
 
@@ -264,34 +401,38 @@ export function crearDobotMagicianLite() {
     M.amarillo,
   );
 
-  anilloJ2.rotation.y = Math.PI / 2;
-
-  anilloJ2.position.x = 8;
+  // El toro ya nace con eje Z: solo va desplazado a un lado (Z+)
+  anilloJ2.position.z = 15;
 
   pivotJ2.add(anilloJ2);
 
-  // ESLABÓN TRASERO: 150 exactos hacia -X (hacia ATRÁS, como el
-  // Magician real: el hombro lanza el brazo hacia atrás y el codo
-  // lo devuelve hacia adelante — silueta "V" invertida).
+  // BRAZO TRASERO: 150 mm hacia +X local (su dirección la fija
+  // α2 = 90°−J2 en aplicarAngulos). Con J2=0 queda vertical; con
+  // J2 positivo se inclina hacia adelante, como el real.
   const eslabonTrasero = caja(K.L1, 30, 24, M.blancoSuave, 6);
 
-  eslabonTrasero.position.x = -K.L1 / 2;
+  eslabonTrasero.position.x = K.L1 / 2;
 
   pivotJ2.add(eslabonTrasero);
 
   // Franja central amarilla interna
   const franja1 = caja(K.L1 * 0.7, 8, 25, M.amarillo);
 
-  franja1.position.x = -K.L1 / 2;
+  franja1.position.x = K.L1 / 2;
 
   pivotJ2.add(franja1);
 
   // Franja negra inferior
   const franjaNegra1 = caja(K.L1 * 0.6, 5, 25, M.negro);
 
-  franjaNegra1.position.set(-K.L1 / 2, -11, 0);
+  franjaNegra1.position.set(K.L1 / 2, -11, 0);
 
   pivotJ2.add(franjaNegra1);
+
+  // Tapa lateral del brazo trasero (cara +Z, la que mira la cámara)
+  const tapaTrasera = caja(K.L1 * 0.8, 19, 2, M.blanco);
+  tapaTrasera.position.set(K.L1 / 2, 0, 13.5);
+  pivotJ2.add(tapaTrasera);
 
   /* ============================================================
      4. J3 — CODO, hijo de J2, a L1=150 del pivote J2
@@ -302,13 +443,13 @@ export function crearDobotMagicianLite() {
 
   pivotJ3.name = "pivotJ3";
 
-  pivotJ3.position.x = -K.L1; // 150 del hombro, hacia atrás
+  pivotJ3.position.x = K.L1; // 150 del hombro, a lo largo del brazo trasero
 
   pivotJ2.add(pivotJ3);
 
-  const discoJ3 = cilindro(16, 10, M.blanco);
+  const discoJ3 = cilindro(16, 22, M.blanco);
 
-  discoJ3.rotation.z = Math.PI / 2;
+  discoJ3.rotation.x = Math.PI / 2; // eje de pitch (Z local)
 
   pivotJ3.add(discoJ3);
 
@@ -319,30 +460,39 @@ export function crearDobotMagicianLite() {
 
   pivotJ3.add(eslabonDelantero);
 
-  // Tapas circulares grises sobre los ejes de J2 y J3
+  const tapaDelantera = caja(K.L2 * 0.78, 13, 2, M.blanco);
+  tapaDelantera.position.set(K.L2 / 2, 0, 10.5);
+  pivotJ3.add(tapaDelantera);
+
+  const franjaDelantera = caja(K.L2 * 0.55, 4, 2.5, M.amarillo);
+  franjaDelantera.position.set(K.L2 / 2, 0, 11);
+  pivotJ3.add(franjaDelantera);
+
+  // Tapas circulares grises sobre los ejes de J2 y J3 (a los lados,
+  // con el eje del cilindro alineado al eje de pitch, Z local)
   const tapaJ2 = cilindro(22, 4, M.gris);
 
-  tapaJ2.rotation.z = Math.PI / 2;
+  tapaJ2.rotation.x = Math.PI / 2;
 
-  tapaJ2.position.x = 2;
+  tapaJ2.position.z = 15;
 
   pivotJ2.add(tapaJ2);
 
   const tapaJ3 = cilindro(18, 4, M.gris);
 
-  tapaJ3.rotation.z = Math.PI / 2;
+  tapaJ3.rotation.x = Math.PI / 2;
 
-  tapaJ3.position.x = 1;
+  tapaJ3.position.z = 13;
 
   pivotJ3.add(tapaJ3);
 
-  // CABLE/GUÍA CURVO AMARILLO pasando por encima del codo:
+  // CABLE/GUÍA CURVO AMARILLO sobre el brazo trasero:
   // TubeGeometry siguiendo una curva CatmullRom entre los discos.
   const curvaCable = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-20, 16, 0),                      // sale del disco J2
-    new THREE.Vector3(-K.L1 / 2, 34, 0),                // punto medio alto
-    new THREE.Vector3(-K.L1 + 10, 22, 0),               // sobre el codo
-    new THREE.Vector3(-K.L1 - 10, 12, 0),               // entra al eslabón 2
+    new THREE.Vector3(20, 16, 0),                       // sale del disco J2
+    new THREE.Vector3(K.L1 / 2, 34, 0),                 // punto medio alto
+    new THREE.Vector3(K.L1 - 10, 22, 0),                // sobre el codo
+    new THREE.Vector3(K.L1 + 10, 12, 0),                // entra al antebrazo
   ]);
 
   const cable = new THREE.Mesh(
@@ -353,6 +503,20 @@ export function crearDobotMagicianLite() {
   cable.castShadow = true;
 
   pivotJ2.add(cable);
+
+  // Segundo cable negro, paralelo y a un lado (mazo del robot real)
+  const curvaNegra = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(18, 20, 10),
+    new THREE.Vector3(K.L1 / 2, 36, 10),
+    new THREE.Vector3(K.L1 - 8, 26, 10),
+    new THREE.Vector3(K.L1 + 12, 16, 10),
+  ]);
+  const cableNegro = new THREE.Mesh(
+    new THREE.TubeGeometry(curvaNegra, 24, 1.8, 8, false),
+    M.negroSuave,
+  );
+  cableNegro.castShadow = true;
+  pivotJ2.add(cableNegro);
 
   /* ============================================================
      CABEZAL (siempre paralelo al suelo — paralelogramo)
@@ -390,29 +554,34 @@ export function crearDobotMagicianLite() {
   cabezal.add(botonUnlock);
 
   /* ============================================================
-     5. J4 — EFECTOR FINAL, hijo del cabezal, roll sobre Y local
+     5. J4 — ROLL DE LA HERRAMIENTA (hijo del cabezal nivelado)
+     Jerarquía limpia, una sola rotación por eje:
+       pivotJ4        → rotation.y = J4 (gira alrededor del eje
+                        VERTICAL de la herramienta, como el servo
+                        real: la copa no se ladea, solo rota)
+       └ bloqueMuneca → pitch fijo −90°: convierte el +X local
+                        (donde se construye la herramienta) en
+                        "hacia abajo", perpendicular al cabezal.
      ============================================================ */
-
-  // BLOQUE DE MUÑECA (J4): rota sobre Y local (roll) y siempre
-  // apunta la herramienta hacia abajo (-90° en Z, fijado en
-  // aplicarAngulos). El portaherramientas/herramienta se construye
-  // hacia +X local: al rotar -90° queda colgando vertical.
-  const bloqueMuneca = new THREE.Group();
-
-  bloqueMuneca.name = "bloqueMuneca";
-
-  bloqueMuneca.position.set(22, -4, 0);
-
-  cabezal.add(bloqueMuneca);
 
   const pivotJ4 = new THREE.Group();
 
   pivotJ4.name = "pivotJ4";
 
-  bloqueMuneca.add(pivotJ4);
+  pivotJ4.position.set(OFFSET_J4.x, OFFSET_J4.y, 0);
+
+  cabezal.add(pivotJ4);
+
+  const bloqueMuneca = new THREE.Group();
+
+  bloqueMuneca.name = "bloqueMuneca";
+
+  bloqueMuneca.rotation.z = -Math.PI / 2; // fijo: herramienta hacia abajo
+
+  pivotJ4.add(bloqueMuneca);
 
   // Portaherramientas con FRANJA INDICADORA de rotación:
-  // el usuario ve claramente cómo gira J4 sobre sí mismo (yaw local).
+  // el usuario ve claramente cómo gira J4 sobre sí mismo.
   const portaherramientas = cilindro(8, 16, M.gris);
 
   portaherramientas.rotation.z = Math.PI / 2;
@@ -428,11 +597,41 @@ export function crearDobotMagicianLite() {
 
   bloqueMuneca.add(franjaJ4);
 
-  const ventosa = crearVentosa();
+  // Tres herramientas intercambiables (solo una visible).
+  // La garra recibe además las tenazas animadas de entorno-fisico.
+  const herramientaVentosa = crearVentosa();
+  herramientaVentosa.position.x = 10;
+  bloqueMuneca.add(herramientaVentosa);
 
-  ventosa.position.x = 14;
+  const herramientaMarcador = crearMarcador();
+  herramientaMarcador.position.x = 10;
+  herramientaMarcador.visible = false;
+  bloqueMuneca.add(herramientaMarcador);
 
-  bloqueMuneca.add(ventosa);
+  const herramientaGarra = crearGarra();
+  herramientaGarra.position.x = 10;
+  herramientaGarra.visible = false;
+  bloqueMuneca.add(herramientaGarra);
+
+  /* ============================================================
+     ETIQUETAS J1–J4 (sprites educativos junto a cada eje)
+     ============================================================ */
+
+  const etiquetaJ1 = crearEtiqueta("J1");
+  etiquetaJ1.position.set(0, 16, 42);
+  pivotJ1.add(etiquetaJ1);
+
+  const etiquetaJ2 = crearEtiqueta("J2");
+  etiquetaJ2.position.set(-6, 14, 40);
+  pivotJ2.add(etiquetaJ2);
+
+  const etiquetaJ3 = crearEtiqueta("J3");
+  etiquetaJ3.position.set(-6, 12, 36);
+  pivotJ3.add(etiquetaJ3);
+
+  const etiquetaJ4 = crearEtiqueta("J4");
+  etiquetaJ4.position.set(-14, 18, 20);
+  pivotJ4.add(etiquetaJ4);
 
   /* ============================================================
      MONTAR EN ESCENA
@@ -448,31 +647,22 @@ export function crearDobotMagicianLite() {
     j4: pivotJ4,
     cabezal,
     efector: pivotJ4,
+    herramientas: {
+      marcador: herramientaMarcador,
+      ventosa: herramientaVentosa,
+      garra: herramientaGarra,
+    },
   };
 }
 
 /* ============================================================
-   APLICAR ÁNGULOS (grados, convención Dobot)
-   - j1: yaw base (±150°)
-   - j2: pitch hombro (positivo eleva)
-   - j3: pitch codo (positivo pliega hacia arriba)
-   - j4: roll efector
-   - Compensación paralelogramo: cabezal = -(j2 + j3)
+   APLICAR ÁNGULOS — entrada en convención Dobot (ver
+   ../kinematics.js). Aquí solo se traduce a rotaciones
+   Three.js de la jerarquía anidada. Devuelve los ángulos
+   efectivamente aplicados (ya limitados a los topes del Lite).
    ============================================================ */
 
 let refs = null;
-
-/* ============================================================
-   POSTURA INICIAL: "V" INVERTIDA de trabajo
-   hombro inclinado atrás/arriba, codo bajando hacia adelante
-   ============================================================ */
-
-const POSTURA_INICIAL = {
-  base: 0,
-  hombro: 50,
-  codo: 35,
-  muneca: 0,
-};
 
 export function montarDobot() {
   if (refs) return refs; // ya montado
@@ -484,144 +674,76 @@ export function montarDobot() {
   return refs;
 }
 
+/**
+ * Cambia la herramienta visible del efector final.
+ * @param {"marcador"|"ventosa"|"garra"} tipo
+ */
+export function aplicarAccesorio(tipo) {
+  if (!refs) montarDobot();
+  const herramientas = refs.herramientas || {};
+  for (const [nombre, grupo] of Object.entries(herramientas)) {
+    grupo.visible = nombre === tipo;
+  }
+  return tipo;
+}
+
 export function aplicarAngulos(ang) {
   if (!refs) montarDobot();
 
   const d2r = THREE.MathUtils.degToRad;
+  const a = clampAngulos(ang);
 
-  const t2 = ang.hombro ?? 0;
+  // J1: yaw. En Three.js +Y es hacia arriba, así que rotation.y
+  // positivo gira +X hacia −Z_three = +Y_Dobot (izquierda).
+  refs.j1.rotation.y = d2r(a.base);
 
-  const t3 = ang.codo ?? 0;
+  // Direcciones absolutas de los eslabones (desde +X, CCW):
+  const alpha2 = 90 - a.hombro; // J2=0 → brazo vertical
+  const alpha3 = -a.codo; //      J3=0 → antebrazo horizontal
 
-  refs.j1.rotation.y = d2r(ang.base ?? 0);
+  refs.j2.rotation.z = d2r(alpha2);
+  refs.j3.rotation.z = d2r(alpha3 - alpha2);
 
-  // CONVENCIÓN J2: el brazo REPOSA E INCLINA HACIA ADELANTE
-  // (hacia la cuadrícula y los cubos), nunca hacia atrás sobre
-  // la base. Slider negativo = atrás, positivo = adelante/abajo.
-  const t2Clamp = THREE.MathUtils.clamp(t2, -80, 110);
+  // PARALELOGRAMO: el cabezal compensa el pitch absoluto del
+  // antebrazo y queda nivelado (horizontal); la herramienta
+  // (pitch fijo −90° en bloqueMuneca) apunta siempre a la mesa.
+  refs.cabezal.rotation.z = d2r(-alpha3);
 
-  refs.j2.rotation.z = d2r(t2Clamp);
+  // J4: roll puro sobre el eje vertical de la herramienta.
+  refs.j4.rotation.y = d2r(a.muneca);
 
-  // J3 (codo): clamp físico ampliado; evita que el antebrazo
-  // cruce el trasero en los extremos del nuevo rango.
-  const t3Clamp = THREE.MathUtils.clamp(t3, -100, 110);
-
-  refs.j3.rotation.z = d2r(t3Clamp);
-
-  // PARALELOGRAMO + EFECTOR VERTICAL:
-  // el cabezal compensa (t2 - t3) para quedar paralelo al suelo,
-  // y el bloque J4/herramienta cuelga del cabezal apuntando hacia
-  // abajo (rotación fija -90° en Z): la punta mira SIEMPRE a la mesa
-  // sin importar J2/J3. La rotación del slider J4 (muñeca) gira
-  // sobre el eje vertical local (roll) sin alterar esa verticalidad.
-  refs.cabezal.rotation.z = d2r(-t2Clamp - t3Clamp);
-
-  const bloqueMuneca = refs.cabezal.getObjectByName("bloqueMuneca");
-
-  if (bloqueMuneca) {
-
-    // -90° fijo: la herramienta apunta verticalmente hacia abajo.
-    // Se re-aplica tras el roll para no acumular rotaciones.
-    bloqueMuneca.rotation.z = -Math.PI / 2;
-
-    bloqueMuneca.rotation.y = d2r(ang.muneca ?? 0);
-
-  }
-
-  refs.j4.rotation.y = d2r(ang.muneca ?? 0);
+  return a;
 }
 
 /* ============================================================
-   6. CINEMÁTICA INVERSA (IK)
-   moverACoordenadas(x, y, z, r)
-   - x, y: plan horizontal (x=frente, y=lateral)
-   - z: altura sobre la base (puede ser negativa: -150)
-   - r: orientación del efector (grados, roll)
-   Modelo: 2 eslabones L1=L2=150, base del brazo a ALTURA_J2.
-   Devuelve { ok, theta1..theta4 } y aplica los ángulos.
+   CINEMÁTICA INVERSA (IK)
+   moverACoordenadas(x, y, z, r) — delega en ../kinematics.js,
+   la misma IK que usan el laboratorio MATLAB y la lección.
+   Si el punto es inalcanzable o viola los topes articulares,
+   NO mueve el robot (como el controlador real) y devuelve
+   { ok:false, error }.
    ============================================================ */
 
 export function moverACoordenadas(x, y, z, r = 0) {
   if (!refs) montarDobot();
 
-  // --- θ1 (yaw): dirección en el plano horizontal ---
-  const theta1 = Math.atan2(y, x);
+  const solucion = cartesianoAAngulos(x, y, z, r);
 
-  // --- Radio horizontal hasta el efector ---
-  const rHoriz = Math.sqrt(x * x + y * y);
-
-  // --- Altura relativa al hombro (eje J2 a 107mm del suelo) ---
-  const dz = z - K.ALTURA_J2;
-
-  // --- Distancia directa (hombro → objetivo) ---
-  const d = Math.sqrt(rHoriz * rHoriz + dz * dz);
-
-  // Alcance máximo físico (con margen para no saltar el codo recto)
-  const alcanceMax = (K.L1 + K.L2) * 0.999;
-
-  if (d > alcanceMax) {
-    console.warn(
-      `⚠ Objetivo fuera de alcance: d=${d.toFixed(0)}mm > ${alcanceMax.toFixed(0)}mm`,
-    );
-
-    return { ok: false, error: "fuera_de_alcance" };
+  if (!solucion.ok) {
+    console.warn(`⚠ PTP rechazado (${x}, ${y}, ${z}): ${solucion.error}`);
+    return solucion;
   }
 
-  if (d < Math.abs(K.L1 - K.L2) + 1) {
-    console.warn("⚠ Objetivo demasiado cerca del hombro.");
-
-    return { ok: false, error: "demasiado_cerca" };
-  }
-
-  // --- Ley de cosenos: ángulo del codo (interior) ---
-  const cosT3 = (K.L1 * K.L1 + K.L2 * K.L2 - d * d) / (2 * K.L1 * K.L2);
-
-  const t3_interior = Math.acos(THREE.MathUtils.clamp(cosT3, -1, 1));
-
-  // Convención: codo negativo pliega hacia abajo (configuración estándar)
-  const theta3 = -t3_interior;
-
-  // --- Ángulo del hombro respecto al plano horizontal ---
-  // phi: ángulo del vector objetivo
-  const phi = Math.atan2(dz, rHoriz);
-
-  // beta: ángulo entre L1 y la línea hombro→objetivo
-  const cosBeta = (K.L1 * K.L1 + d * d - K.L2 * K.L2) / (2 * K.L1 * d);
-
-  const beta = Math.acos(THREE.MathUtils.clamp(cosBeta, -1, 1));
-
-  // Codo hacia abajo (elbow-down): hombro = phi + beta
-  let theta2 = phi + beta;
-
-  // Límites del datasheet: hombro -40° ~ +85° aprox
-  theta2 = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(theta2), -40, 85);
-
-  theta2 = THREE.MathUtils.degToRad(theta2);
-
-  // θ4 (roll del efector): orientación solicitada
-  const theta4 = THREE.MathUtils.degToRad(r);
-
-  // --- Aplicar ---
-  aplicarAngulos({
-    base: THREE.MathUtils.radToDeg(theta1),
-
-    hombro: THREE.MathUtils.radToDeg(theta2),
-
-    codo: THREE.MathUtils.radToDeg(theta3),
-
-    muneca: THREE.MathUtils.radToDeg(theta4),
-  });
+  const aplicados = aplicarAngulos(solucion.angulos);
 
   return {
     ok: true,
-
-    theta1: THREE.MathUtils.radToDeg(theta1).toFixed(1),
-
-    theta2: THREE.MathUtils.radToDeg(theta2).toFixed(1),
-
-    theta3: THREE.MathUtils.radToDeg(theta3).toFixed(1),
-
-    theta4: THREE.MathUtils.radToDeg(theta4).toFixed(1),
+    angulos: aplicados,
+    // Compatibilidad con la interfaz anterior:
+    theta1: aplicados.base.toFixed(1),
+    theta2: aplicados.hombro.toFixed(1),
+    theta3: aplicados.codo.toFixed(1),
+    theta4: aplicados.muneca.toFixed(1),
   };
 }
 
@@ -638,12 +760,17 @@ export function obtenerPose() {
 
   refs.efector.getWorldPosition(pos);
 
+  // Three.js usa Y como altura, pero la convención didáctica del
+  // Dobot (y la de moverACoordenadas) es Z = altura:
+  //   Dobot X = frente   → three X
+  //   Dobot Y = lateral  → three −Z (three.z = −Dobot.Y)
+  //   Dobot Z = altura   → three Y
   return {
     x: +pos.x.toFixed(1),
 
-    y: +pos.y.toFixed(1),
+    y: +(-pos.z).toFixed(1),
 
-    z: +pos.y === pos.y ? +pos.z.toFixed(1) : +pos.z.toFixed(1),
+    z: +pos.y.toFixed(1),
   };
 }
 

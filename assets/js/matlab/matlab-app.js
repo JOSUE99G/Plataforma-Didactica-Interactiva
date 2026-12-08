@@ -18,6 +18,12 @@ import {
   eliminarArchivo,
 } from "./matlab-archivos.js";
 
+import {
+  leerRutaMatlab,
+  guardarRutaMatlab,
+  registrarInsigniaMatlab,
+} from "../logros.js";
+
 /* ============================================================
    REFERENCIAS DOM
    ============================================================ */
@@ -31,6 +37,34 @@ const workspaceTabla = document.getElementById("workspaceTable");
 const btnEjecutar = document.getElementById("btnEjecutar");
 
 const btnDetener = document.getElementById("btnDetener");
+
+const lineasEl = document.getElementById("editorLineas");
+
+const pasoActualEl = document.getElementById("pasoActual");
+
+/** Actualiza el gutter de números de línea del editor. */
+function actualizarLineas() {
+  if (!editor || !lineasEl) return;
+  const n = editor.value.split("\n").length;
+  let texto = "";
+  for (let i = 1; i <= n; i++) texto += i + "\n";
+  lineasEl.textContent = texto;
+  lineasEl.scrollTop = editor.scrollTop;
+}
+
+/** Carga código en el editor (y refresca el gutter). */
+function establecerCodigo(codigo) {
+  if (!editor) return;
+  editor.value = codigo;
+  actualizarLineas();
+}
+
+if (editor) {
+  editor.addEventListener("input", actualizarLineas);
+  editor.addEventListener("scroll", () => {
+    if (lineasEl) lineasEl.scrollTop = editor.scrollTop;
+  });
+}
 
 /* ============================================================
    ESTADO
@@ -48,7 +82,8 @@ robot.onPose = (pose) => {
 
     frame.contentWindow.postMessage(
       { tipo: "robotPose", pose },
-      window.location.origin
+      // Con file:// el origen es opaco ("null") y postMessage lo rechaza
+      window.location.origin === "null" ? "*" : window.location.origin
     );
 
   }
@@ -60,6 +95,15 @@ let interprete = null;
 let modoPaso = false;
 
 let resolvePaso = null;
+
+/* Ruta de prácticas guiadas: la 1 siempre abierta; cada una
+   desbloquea la siguiente al ejecutarse sin errores. El
+   docente puede desbloquear todo desde su panel. */
+let miUid = null;
+
+let practicaActual = null;
+
+let rutaCompletadas = new Set(); // la práctica 1 siempre está abierta, pero se "completa" al ejecutarla
 
 /* ============================================================
    CONSOLA DIDÁCTICA
@@ -81,6 +125,7 @@ function log(mensaje) {
 
 function limpiarConsola() {
   if (consola) consola.innerHTML = "";
+  if (pasoActualEl) pasoActualEl.textContent = "";
 
   log(">> Entorno listo. Escribe tu script y presiona ▶ Ejecutar.");
 }
@@ -129,7 +174,9 @@ function actualizarWorkspace(snapshot) {
    ============================================================ */
 
 function esperarPaso(n, nodo) {
-  log(`⏸ Paso ${n}: ${nodo.tipo}`);
+  const linea = nodo && nodo.linea ? ` · línea ${nodo.linea}` : "";
+  log(`⏸ Paso ${n}${linea}: ${nodo.tipo}`);
+  if (pasoActualEl) pasoActualEl.textContent = `⏸ Paso ${n}${linea}`;
 
   return new Promise((resolve) => {
     resolvePaso = resolve;
@@ -150,16 +197,24 @@ function avanzarPaso() {
    EJECUCIÓN
    ============================================================ */
 
+let ejecutando = false;
+
 async function ejecutar() {
-  if (!editor) return;
+  if (!editor || ejecutando) return;
+  ejecutando = true;
+  if (btnEjecutar) btnEjecutar.disabled = true;
 
   const codigo = editor.value;
 
   if (!codigo.trim()) {
     log("⚠ No hay código para ejecutar.");
-
+    ejecutando = false;
+    if (btnEjecutar) btnEjecutar.disabled = false;
     return;
   }
+
+  robot.ultimoError = null;
+  let huboError = false;
 
   // Cancelar intérprete anterior si existía
   if (interprete) interprete.detener();
@@ -183,9 +238,21 @@ async function ejecutar() {
       modoPaso ? "⏹ Script completado (paso a paso)." : "✅ Script finalizado.",
     );
   } catch (error) {
+    huboError = true;
     log("❌ Error: " + error.message);
 
     console.error(error);
+  } finally {
+    ejecutando = false;
+    if (btnEjecutar) btnEjecutar.disabled = false;
+    if (pasoActualEl && !modoPaso) pasoActualEl.textContent = "";
+
+    // Ruta MATLAB: sin errores ni PTP rechazados → práctica validada
+    if (!huboError && !robot.ultimoError && practicaActual !== null) {
+      completarPractica(practicaActual).catch((e) =>
+        console.warn("Ruta MATLAB:", e.message),
+      );
+    }
   }
 }
 
@@ -240,7 +307,7 @@ async function refrescarListaArchivos() {
 
       if (abierto && editor) {
 
-        editor.value = abierto.contenido;
+        establecerCodigo(abierto.contenido);
 
         actualizarTituloEditor(abierto.nombre);
 
@@ -313,7 +380,10 @@ function conectarRibbon() {
 
   if (btnEjemplo)
     btnEjemplo.addEventListener("click", () => {
-      if (editor) editor.value = CODIGO_EJEMPLO;
+      establecerCodigo(CODIGO_EJEMPLO);
+      practicaActual = 1; // el ejemplo es la práctica 2 (bucle for)
+      const sel = document.getElementById("selEjercicio");
+      if (sel && !sel.options[1].disabled) sel.value = "1";
     });
 
   /* --- ARCHIVOS: Nuevo / Guardar / Abrir / Subir --- */
@@ -331,7 +401,7 @@ function conectarRibbon() {
 
       if (creado) {
 
-        if (editor) editor.value = creado.contenido;
+        establecerCodigo(creado.contenido);
 
         actualizarTituloEditor(creado.nombre);
 
@@ -391,7 +461,7 @@ function conectarRibbon() {
 
         if (importado) {
 
-          if (editor) editor.value = importado.contenido;
+          establecerCodigo(importado.contenido);
 
           actualizarTituloEditor(importado.nombre);
 
@@ -437,25 +507,178 @@ function conectarRibbon() {
    SCRIPT DE EJEMPLO DIDÁCTICO
    ============================================================ */
 
-const CODIGO_EJEMPLO = `% Ejemplo: mover el robot en cuadrado
+const CODIGO_EJEMPLO = `% Ejemplo: rectángulo frente al robot (espacio alcanzable del Lite)
 % Autor: tu nombre aqui
 
 magician.init()
 magician.home()
 
-x = 100;
-y = 50;
-
-for i = 1:4
-    magician.ptp(x, y, 30, 0)
-    magician.ptp(x, -y, 30, 0)
-    magician.ptp(-x, -y, 30, 0)
-    magician.ptp(-x, y, 30, 0)
+for i = 1:2
+    magician.ptp(250, -80, 80, 0)
+    magician.ptp(250, 80, 80, 0)
+    magician.ptp(150, 80, 80, 0)
+    magician.ptp(150, -80, 80, 0)
 end
 
 magician.gripper(80)
-disp("Cuadrado completado!")
+disp("Rectángulo completado!")
 magician.home()`;
+
+/* ============================================================
+   PRÁCTICAS GUIADAS (ruta didáctica MATLAB → robot)
+   ============================================================ */
+
+const EJERCICIOS = [
+  {
+    objetivo: "Objetivo: iniciar, ir a una pose y volver a casa.",
+    codigo: `% Práctica 1 · Primeros movimientos
+% 1) Inicializa el robot y llévalo a su posición de referencia.
+% 2) Muévelo al frente y baja un poco.
+% 3) Vuelve a casa. Observa la pose X,Y,Z del visor.
+
+magician.init()
+magician.home()
+magician.ptp(200, 0, 150, 0)
+magician.ptp(200, 0, 80, 0)
+magician.home()`,
+  },
+  {
+    objetivo: "Objetivo: variables, bucle for y la garra/ventosa.",
+    codigo: `% Práctica 2 · Variables y bucle for
+% Dibuja un rectángulo frente al robot reutilizando variables.
+
+magician.init()
+magician.home()
+
+x1 = 150;
+x2 = 250;
+y = 80;
+z = 80;
+
+for i = 1:2
+    magician.ptp(x2, -y, z, 0)
+    magician.ptp(x2, y, z, 0)
+    magician.ptp(x1, y, z, 0)
+    magician.ptp(x1, -y, z, 0)
+end
+
+magician.gripper(80)
+disp("Rectángulo completado")
+magician.home()`,
+  },
+  {
+    objetivo: "Objetivo: cálculo numérico, if/else y decisión por variable.",
+    codigo: `% Práctica 3 · Cálculo numérico y condicionales
+% MATLAB también calcula: crea variables, decide y luego mueve.
+
+magician.init()
+magician.home()
+
+x = 120;
+y = 60;
+z = 90;
+
+if x > 100
+    disp("x es grande: me acerco")
+else
+    disp("x es pequeño: me alejo")
+end
+
+distancia = sqrt(x*x + y*y);
+disp(distancia)
+
+magician.ptp(x + 40, y, z, 0)
+magician.home()`,
+  },
+];
+
+/** Aplica candados del selector según la ruta completada. */
+function aplicarBloqueoRuta() {
+  const sel = document.getElementById("selEjercicio");
+  const chip = document.getElementById("rutaProgreso");
+
+  if (sel) {
+    [...sel.options].forEach((opcion, i) => {
+      const bloqueada = i > 0 && !rutaCompletadas.has(i - 1) && !rutaCompletadas.has(i);
+      opcion.disabled = bloqueada;
+      const base = opcion.textContent.replace(/ 🔒$/, "");
+      opcion.textContent = bloqueada ? `${base} 🔒` : base;
+    });
+    if (sel.selectedOptions[0]?.disabled) sel.selectedIndex = 0;
+  }
+
+  if (chip) {
+    const partes = [0, 1, 2].map((i) => {
+      const simbolo = rutaCompletadas.has(i) ? "✓" : i > 0 && !rutaCompletadas.has(i - 1) ? "🔒" : "○";
+      return `${i + 1}${simbolo}`;
+    });
+    chip.textContent = `Ruta MATLAB: ${partes.join(" · ")}`;
+  }
+}
+
+/** Marca la práctica actual como completada y desbloquea la siguiente. */
+async function completarPractica(n) {
+  if (rutaCompletadas.has(n)) return;
+  rutaCompletadas.add(n);
+
+  await guardarRutaMatlab([...rutaCompletadas]);
+  await registrarInsigniaMatlab(
+    `matlab-practica-${n + 1}`,
+    `Práctica MATLAB ${n + 1} completada`,
+    EJERCICIOS[n]?.objetivo || "",
+  );
+
+  aplicarBloqueoRuta();
+  log(
+    n >= 2
+      ? "🏆 ¡Ruta MATLAB completa! Las 3 prácticas fueron validadas por ejecución."
+      : `🏆 Práctica ${n + 1} completada: la práctica ${n + 2} quedó desbloqueada.`,
+  );
+}
+
+function conectarPracticasGuiadas() {
+  const sel = document.getElementById("selEjercicio");
+  const btnCargar = document.getElementById("btnCargarEjercicio");
+  const objetivo = document.getElementById("ejercicioObjetivo");
+  const btnAyuda = document.getElementById("btnAyudaComandos");
+  const panelAyuda = document.getElementById("matlabAyuda");
+
+  if (sel && objetivo) {
+    sel.addEventListener("change", () => {
+      objetivo.textContent = EJERCICIOS[Number(sel.value)]?.objetivo || "";
+    });
+  }
+
+  if (btnCargar && sel) {
+    btnCargar.addEventListener("click", () => {
+      const ejercicio = EJERCICIOS[Number(sel.value)];
+      if (!ejercicio) return;
+      practicaActual = Number(sel.value);
+      establecerCodigo(ejercicio.codigo);
+      actualizarTituloEditor(`Practica_${Number(sel.value) + 1}.m`);
+      log(`📚 Práctica cargada. Objetivo: ${ejercicio.objetivo} Pulsa ▶ Ejecutar.`);
+    });
+  }
+
+  if (btnAyuda && panelAyuda) {
+    btnAyuda.addEventListener("click", () => {
+      const abierto = panelAyuda.hidden;
+      panelAyuda.hidden = !abierto;
+      btnAyuda.setAttribute("aria-expanded", String(abierto));
+    });
+  }
+
+  // Insertar el comando elegido en el cursor del editor
+  document.querySelectorAll(".cmd-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (!editor) return;
+      const snippet = chip.dataset.snippet || "";
+      editor.focus();
+      editor.setRangeText(snippet, editor.selectionStart, editor.selectionEnd, "end");
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
+}
 
 /* ============================================================
    INICIO
@@ -464,12 +687,27 @@ magician.home()`;
 document.addEventListener("DOMContentLoaded", async () => {
   limpiarConsola();
 
+  // El laboratorio abre con el ejemplo cargado: el estudiante
+  // ve código real desde el primer segundo (y su gutter).
+  establecerCodigo(CODIGO_EJEMPLO);
+
   conectarRibbon();
+  conectarPracticasGuiadas();
 
   actualizarWorkspace([]);
 
   // Esperar sesión y cargar los archivos del estudiante
   const uid = await esperarSesion();
+  miUid = uid;
+
+  // Ruta MATLAB: recuperar prácticas completadas (local + nube)
+  try {
+    const completadas = await leerRutaMatlab();
+    rutaCompletadas = new Set(completadas);
+  } catch {
+    /* sin conexión: se usa el avance local */
+  }
+  aplicarBloqueoRuta();
 
   if (uid) {
 

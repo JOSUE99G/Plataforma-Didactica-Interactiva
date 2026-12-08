@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Módulo 3 · Cinemática — Plataforma Didáctica</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Módulo 3 · Cinemática — Plataforma Didáctica</title>
 
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      href="assets/vendor/fontawesome/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
@@ -217,10 +218,12 @@
           </p>
 
           <pre class="codigo-ejemplo">
-J1 (base)   = 45°     → giró 45° hacia la derecha
-J2 (hombro) = 30°     → elevó el brazo
-J3 (codo)   = -45°    → dobló el antebrazo
-J4 (muñeca) = 0°      → herramienta recta</pre
+J1 (base)   = 45°     → la base giró 45° hacia +Y (izquierda)
+J2 (hombro) = 30°     → brazo trasero inclinado 30° desde la VERTICAL
+J3 (codo)   = 45°     → antebrazo 45° bajo la horizontal
+J4 (muñeca) = 0°      → herramienta sin girar (vertical, por el paralelogramo)
+
+Topes reales del Lite: J1 ±135° · J2 −5°…80° · J3 −10°…85° · J4 ±145°</pre
           >
 
           <h4>Lenguaje cartesiano (X, Y, Z)</h4>
@@ -318,12 +321,18 @@ Z = 150 mm   → 150 mm sobre la mesa</pre
 
 r = √(X² + Y²)        → distancia horizontal al objetivo
 dz = Z - 107          → altura RELATIVA al hombro
-     (el hombro está a 107 mm del suelo)</pre
+     (el hombro está a 107 mm del suelo)
+
+Y el cabezal desplaza el punto de la muñeca (J4) desde el fin
+del antebrazo: +22 mm radiales y −4 mm verticales. Por eso el
+triángulo se resuelve contra ese punto del antebrazo:
+     r'  = r − 22
+     dz' = dz + 4</pre
           >
 
           <h4>Paso 2 · El triángulo del brazo</h4>
 
-          <p>El hombro, el codo y el objetivo forman un triángulo donde:</p>
+          <p>El hombro, el codo y el fin del antebrazo forman un triángulo donde:</p>
 
           <ul class="practica-objetivos">
             <li>
@@ -336,7 +345,7 @@ dz = Z - 107          → altura RELATIVA al hombro
             </li>
             <li>
               <i class="fa-solid fa-ruler-horizontal"></i> Lado c = d =
-              distancia al objetivo
+              distancia hombro → fin del antebrazo (con el cabezal descontado)
             </li>
           </ul>
 
@@ -351,13 +360,21 @@ cos(θ3_int) = (L1² + L2² − d²) / (2 · L1 · L2)
 θ3_int = acos( cos(θ3_int) )     → ángulo interior del codo</pre
           >
 
-          <h4>Paso 3 · El ángulo del hombro</h4>
+          <h4>Paso 3 · Del triángulo a los ángulos Dobot</h4>
 
           <pre class="codigo-ejemplo">
-φ   = atan2(dz, r)                        → inclinación del objetivo
+φ   = atan2(dz', r')                      → inclinación del objetivo
 β   = acos( (L1² + d² − L2²) / (2 · L1 · d) )
 
-θ2   = φ + β          → configuración "codo abajo"</pre
+α2  = φ + β                               → dirección ABSOLUTA del brazo
+                                             (codo alto, como el robot real)
+
+Y Dobot no muestra α2: muestra J2 medido desde la VERTICAL:
+     J2 = 90° − α2
+
+El antebrazo sale del codo ya calculado:
+     α3 = atan2(dz' − L1·sen(α2), r' − L1·cos(α2))
+     J3 = −α3        (J3 positivo = antebrazo hacia abajo)</pre
           >
 
           <h4>Ejemplo numérico completo</h4>
@@ -367,38 +384,47 @@ cos(θ3_int) = (L1² + L2² − d²) / (2 · L1 · L2)
           <pre class="codigo-ejemplo">
 r   = √(200² + 0²)              = 200 mm
 dz  = 150 − 107                 = 43 mm
-d   = √(200² + 43²)             = 204.6 mm
+r'  = 200 − 22                  = 178 mm   (fin del antebrazo)
+dz' = 43 + 4                    = 47 mm
+d   = √(178² + 47²)             = 184.1 mm
 
 θ1  = atan2(0, 200)             = 0°
 
-cos(θ3) = (150² + 150² − 204.6²) / (2·150·150)
-        = (22500 + 22500 − 41861) / 45000
-        = 0.0709...              → θ3_int = 85.9°
+cos(θ3_int) = (150² + 150² − 184.1²) / (2·150·150)
+            = 0.2468             → θ3_int = 75.7°
 
-φ   = atan2(43, 200)            = 12.1°
-β   = acos((150² + 204.6² − 150²)/(2·150·204.6)) = 61.8°
+φ   = atan2(47, 178)            = 14.8°
+β   = acos((150² + 184.1² − 150²)/(2·150·184.1)) = 52.1°
 
-θ2  = 12.1 + 61.8               = 73.9°
+α2  = 14.8 + 52.1               = 66.9°   (dirección del brazo)
+J2  = 90 − 66.9                 = 23.1°   (desde la vertical)
 
-✅ Resultado: J1=0°, J2=73.9°, J3=−85.9°</pre
+Codo: (150·cos66.9°, 150·sen66.9°) = (58.8, 138.0)
+α3  = atan2(47 − 138.0, 178 − 58.8) = −37.4°
+J3  = 37.4°
+
+✅ Resultado: J1=0°, J2=23.1°, J3=37.4°, J4=0°</pre
           >
 
           <div class="leccion-nota">
             <i class="fa-solid fa-flask"></i>
             <strong>Verifícalo tú mismo:</strong> abre el
             <a href="visualizador.html">visor 3D</a>, coloca los sliders en
-            J2=73.9° y J3=−85.9° y observa que la punta apunta cerca de X=200,
-            Z=150. Si coincide — acabas de validar la cinemática del robot real
-            con papel y lápiz.
+            J2=23.1° y J3=37.4° y observa que la pose del efector marca
+            X=200, Z=150. Si coincide — acabas de validar la cinemática del
+            robot real con papel y lápiz. O escríbelo en MATLAB:
+            <code>magician.ptp(200, 0, 150, 0)</code>.
           </div>
 
           <h4>¿Y si el objetivo está fuera de alcance?</h4>
 
           <p>
             Si <code>d &gt; L1 + L2</code> (aquí 300 mm), el punto es
-            <strong>inalcanzable</strong>: no existe triángulo. El simulador te
-            lo avisa — en el robot físico, el brazo se estiraría forzando los
-            motores. Por eso
+            <strong>inalcanzable</strong>: no existe triángulo. Y aun
+            alcanzable, puede exigir ángulos fuera de los topes del Lite
+            (J1 ±135°, J2 −5°…80°, J3 −10°…85°, J4 ±145°): el simulador lo
+            rechaza sin mover el robot, igual que el controlador real. Por
+            eso
             <strong
               >siempre se valida el espacio de trabajo antes de ejecutar</strong
             >.
@@ -436,21 +462,14 @@ cos(θ3) = (150² + 150² − 204.6²) / (2·150·150)
     </main>
 
     <!-- FIREBASE -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
     <script src="assets/js/firebase-config.js"></script>
     <script src="assets/js/logout.js"></script>
 
-    <script>
-      firebase.auth().onAuthStateChanged((user) => {
-        if (!user) {
-          window.location.href = "index.html";
-        } else {
-          document.getElementById("userName").textContent =
-            "Bienvenido: " + (user.displayName || "Estudiante");
-        }
-      });
+    <script src="assets/js/guardia-acceso.js"></script>
 
+    <script>
       /* Acordeón de lecciones */
       function toggleLeccion(header) {
         const cuerpo = header.nextElementSibling;

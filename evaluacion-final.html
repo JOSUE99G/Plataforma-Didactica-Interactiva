@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Evaluación Final — Plataforma Didáctica</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Evaluación Final — Plataforma Didáctica</title>
 
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+      href="assets/vendor/fontawesome/css/all.min.css"
     />
     <link rel="stylesheet" href="assets/css/styles.css" />
   </head>
@@ -102,9 +103,10 @@
           <!-- P1 -->
           <div class="question">
             <h3>
-              1. Las pastillas están a 250 mm al frente y 30 mm de altura. La
-              banda, a 150 mm al frente-izquierda. ¿Qué ángulo de base (θ1)
-              lleva del punto A al punto B?
+              1. Las pastillas están en el punto A: X=250, Y=0. La caja
+              clasificadora está en el punto B: X=106, Y=150
+              (frente-izquierda). ¿Qué ángulo de base (θ1) lleva del
+              punto A al punto B?
             </h3>
             <label
               ><input type="radio" name="q1" value="0" />θ1 = 0° en ambos (la
@@ -127,16 +129,18 @@
           <!-- P2 -->
           <div class="question">
             <h3>
-              2. La pastilla más lejana está a X=280, Y=0, Z=20. Con L1=L2=150 y
-              hombro a 107mm, ¿es alcanzable?
+              2. La pastilla más lejana está a X=260, Y=0, Z=50. Con L1=L2=150,
+              hombro a 107 mm y el cabezal descontado (r′=238, dz′=−53),
+              ¿es alcanzable?
             </h3>
             <label
               ><input type="radio" name="q2" value="0" />No: 280 &gt; 250 mm de
               altura máxima.</label
             >
             <label
-              ><input type="radio" name="q2" value="1" />Sí: r=280 y dz=-87,
-              d=√(280²+87²)=293 mm &lt; 300 mm (L1+L2).</label
+              ><input type="radio" name="q2" value="1" />Sí:
+              d=√(238²+53²)≈244 mm &lt; 300 mm (L1+L2) y los ángulos
+              (J2≈67°, J3≈48°) están dentro de los topes del Lite.</label
             >
             <label
               ><input type="radio" name="q2" value="0" />No: Z=20 es demasiado
@@ -179,9 +183,10 @@
             </h3>
             <label
               ><input type="radio" name="q4" value="1" />1) Z seguro sobre
-              pastilla → 2) bajar a Z=15 → 3) succión ON → 4) subir a Z seguro →
-              5) mover sobre la caja → 6) bajar → 7) succión OFF → 8) subir a Z
-              seguro.</label
+              pastilla → 2) bajar a la Z de agarre → 3) succión ON (en el
+              simulador: <code>magician.gripper(0)</code> con la ventosa) →
+              4) subir a Z seguro → 5) mover sobre la caja → 6) bajar →
+              soltar → 8) subir a Z seguro.</label
             >
             <label
               ><input type="radio" name="q4" value="0" />1) succión ON en el
@@ -216,8 +221,8 @@
             >
 magician.init()
 magician.gripper(0)          % activar succión
-magician.ptp(mode=0, x=250, y=0,  z=15,  r=0)   % bajar a pastilla
-magician.ptp(mode=0, x=106, y=150, z=15,  r=0)   % mover a caja (¡ras de mesa!)
+magician.ptp(250, 0, 15, 0)   % bajar a pastilla
+magician.ptp(106, 150, 15, 0)   % mover a caja (¡ras de mesa!)
 magician.gripper(100)        % soltar
 magician.home()</pre
             >
@@ -258,9 +263,11 @@ magician.home()</pre
             >
 for i = 1:3
     disp("Ciclo " + i)
-    magician.ptp(mode=0, x=250, y=0, z=15, r=0)
+    magician.ptp(250, 0, 15, 0)
     magician.gripper(0)
-    magician.ptp(mode=0, x=106, y=150, z=30, r=0)
+    magician.ptp(250, 0, 120, 0)
+    magician.ptp(106, 150, 120, 0)
+    magician.ptp(106, 150, 30, 0)
     magician.gripper(100)
 end</pre
             >
@@ -293,9 +300,10 @@ end</pre
               internet.</label
             >
             <label
-              ><input type="radio" name="q7" value="1" />Que todas las
-              coordenadas del script estén dentro de Rmax=340mm y de los límites
-              verticales (+250/-150), y que la zona física esté
+              ><input type="radio" name="q7" value="1" />Que cada punto esté
+              dentro del alcance (hombro→antebrazo ≤ 300 mm), que los ángulos
+              no violen los topes del Lite (J1 ±135°, J2 −5°…80°,
+              J3 −10°…85°, J4 ±145°) y que la zona física esté
               despejada.</label
             >
             <label
@@ -346,8 +354,8 @@ end</pre
               allí?
             </h3>
             <label
-              ><input type="radio" name="q9" value="0" />magician.ptp(mode=0,
-              x=180, y=100, z=30, r=0) — intercambiando ejes.</label
+              ><input type="radio" name="q9" value="0" />magician.ptp(180, 100,
+              30, 0) — intercambiando ejes.</label
             >
             <label
               ><input
@@ -357,9 +365,9 @@ end</pre
               />magician.base(180)</label
             >
             <label
-              ><input type="radio" name="q9" value="1" />magician.ptp(mode=0,
-              x=100, y=-180, z=30, r=0) — las coordenadas ya incluyen el signo
-              de Y.</label
+              ><input type="radio" name="q9" value="1" />magician.ptp(100,
+              -180, 30, 0) — las coordenadas ya incluyen el signo de Y
+              (θ1 = atan2(−180, 100) ≈ −61°, dentro de ±135°).</label
             >
             <label
               ><input type="radio" name="q9" value="0" />No se puede: el robot
@@ -402,24 +410,17 @@ end</pre
       </section>
     </main>
 
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-firestore.js"></script>
 
     <script src="assets/js/firebase-config.js"></script>
 
     <script src="assets/js/quiz-comun.js"></script>
 
-    <script>
-      firebase.auth().onAuthStateChanged((user) => {
-        if (!user) {
-          window.location.href = "index.html";
-        } else {
-          document.getElementById("userName").textContent =
-            "Bienvenido: " + (user.displayName || "Estudiante");
-        }
-      });
+    <script src="assets/js/guardia-acceso.js"></script>
 
+    <script>
       // Guardar como "final" en la misma colección que los quizzes
       document
         .getElementById("quizForm")

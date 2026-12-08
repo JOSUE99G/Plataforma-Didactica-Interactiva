@@ -11,7 +11,7 @@ disp("Iniciando prueba")
 magician.init()
 
 for i = 1:3
-    magician.ptp(x*i, y, 30, 0)
+    magician.ptp(x*i, y, 100, 0)
 end
 
 if x > 50

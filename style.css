@@ -336,3 +336,158 @@ body {
 .login-separador span {
     padding: 0 12px;
 }
+
+/* ============================================================
+   PULIDO UNIVERSITARIO DEL LOGIN
+   ============================================================ */
+
+.login-features {
+    list-style: none;
+    margin: 4px 0 18px;
+    text-align: left;
+}
+
+.login-features li {
+    font-size: 13px;
+    line-height: 1.9;
+    color: #e8ecff;
+}
+
+.login-features i {
+    color: #ffc20e;
+    width: 20px;
+    text-align: center;
+    margin-right: 6px;
+}
+
+.login-pie {
+    margin-top: 16px;
+    font-size: 12.5px;
+    color: #3d4b6b;
+    text-align: center;
+    padding: 0 16px;
+}
+
+.login-pie i {
+    color: #6200ff;
+    margin-right: 6px;
+}
+
+.container input:focus {
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(98, 0, 255, 0.18);
+    outline: 2px solid rgba(98, 0, 255, 0.35);
+    outline-offset: 1px;
+}
+
+.container button {
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.container button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(9, 10, 78, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .container,
+    .form-container,
+    .toggle-container,
+    .toggle,
+    .toggle-panel {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* ============================================================
+   DIRECCIÓN VISUAL — "Cuaderno técnico" (ver DESIGN.md)
+   Fuera el morado ajeno a la marca: tinta azul + amarillo Dobot.
+   ============================================================ */
+
+body {
+    background: linear-gradient(180deg, #f7f9fc 0%, #e6ecf7 100%);
+}
+
+.container {
+    border: 1px solid #dfe6f2;
+    border-radius: 24px;
+    box-shadow: 0 18px 44px rgba(12, 45, 105, 0.14);
+}
+
+.toggle {
+    background: linear-gradient(135deg, #0c2d69 0%, #173f8a 60%, #1d4fa3 100%);
+}
+
+.toggle-panel {
+    background-color: transparent;
+}
+
+.container button {
+    background-color: #0c2d69;
+    border-radius: 10px;
+}
+
+.social-icons a {
+    background-color: #0c2d69;
+    border-radius: 10px;
+}
+
+.container input {
+    border: 1px solid transparent;
+    border-radius: 10px;
+}
+
+/* Acceso separado por rol (Estudiante / Docente) */
+.rol-tabs {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin: 14px 0 6px;
+}
+
+.rol-tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 8px !important;
+    border-radius: 10px !important;
+    border: 2px solid #d5dbe7 !important;
+    background: #f4f6fb !important;
+    color: #0c2d69 !important;
+    font-size: 13px !important;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rol-tab.activo {
+    background: #0c2d69 !important;
+    border-color: #0c2d69 !important;
+    color: #fff !important;
+    box-shadow: inset 0 -3px 0 #ffc20e;
+}
+
+.rol-ayuda {
+    font-size: 12px !important;
+    color: #7a8aa5;
+    margin: 4px 0 8px !important;
+    text-align: center;
+}
+
+#camposEstudiante {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#camposEstudiante input {
+    width: 100%;
+}
+
+.container input:focus {
+    outline: 2px solid rgba(255, 194, 14, 0.75);
+    box-shadow: 0 0 0 3px rgba(255, 194, 14, 0.22);
+}

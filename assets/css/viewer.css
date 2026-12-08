@@ -828,3 +828,50 @@ html.embebido #viewer3D{
     margin-bottom:12px;
     min-height:20px;
 }
+
+/* Rango mecánico bajo cada slider de articulación */
+.art-rango{
+    grid-column:2 / 4;
+    font-size:10.5px;
+    color:#9aa7bd;
+    font-family:Consolas, monospace;
+    margin-top:-6px;
+}
+
+/* Demostración automática de cubos */
+.demo-btn{
+    background:linear-gradient(135deg,#0c2d69,#173f8a) !important;
+    border:2px solid #ffc20e !important;
+    font-weight:700;
+    font-size:13.5px;
+    line-height:1.35;
+}
+
+.demo-btn:hover{
+    background:linear-gradient(135deg,#173f8a,#1e4fa3) !important;
+}
+
+.demo-btn:disabled{
+    opacity:0.6;
+    cursor:wait;
+}
+
+.demo-log{
+    color:#ffd54f;
+    max-height:120px;
+    overflow-y:auto;
+    scrollbar-width:thin;
+}
+
+/* Dirección visual: paneles con borde fino de cuaderno técnico */
+.viewer-panel,
+.tools-panel{
+    border:1px solid #e3e8f2;
+    border-radius:16px;
+    box-shadow:0 1px 2px rgba(12,45,105,0.05);
+}
+
+.tools-panel h4{
+    font-size:13px;
+    letter-spacing:0.08em;
+}

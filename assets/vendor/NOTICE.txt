@@ -1,0 +1,17 @@
+Dependencias locales (sin conexión a internet)
+================================================
+
+La plataforma ya no carga librerías desde CDN en tiempo de ejecución:
+todo lo necesario para funcionar en el laboratorio está en esta carpeta.
+
+- fontawesome/  Font Awesome Free 6.7.2 (íconos)
+                Licencia: CC BY 4.0 (íconos) / SIL OFL 1.1 (fuentes)
+                https://fontawesome.com/license
+- chart.umd.min.js  Chart.js 4.4.1 (gráficos de progreso)
+                Licencia MIT — https://www.chartjs.org
+- jspdf.umd.min.js  jsPDF 2.5.1 (reporte PDF de progreso)
+                Licencia MIT — https://github.com/parallax/jsPDF
+- firebase/     Firebase JS SDK 8.10.0 (compatibilidad nube)
+                Licencia Apache-2.0 — https://firebase.google.com
+                En modo laboratorio estos archivos solo se cargan;
+                los datos reales los atiende servidor-laboratorio.js.

@@ -1,0 +1,30 @@
+# Dependencias y artefactos locales
+node_modules/
+*.log
+datos-laboratorio.json
+respaldos/
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Three.js: en el repo SOLO van el build minificado y los 3 addons
+# usados (OrbitControls, TransformControls, STLLoader).
+# NO volver a commitear assets/three/examples completo (422 MB).
+assets/three/examples/models/
+assets/three/examples/sounds/
+assets/three/examples/textures/
+assets/three/examples/*.html
+assets/three/examples/jsm/*
+!assets/three/examples/jsm/controls/
+assets/three/examples/jsm/controls/*
+!assets/three/examples/jsm/controls/OrbitControls.js
+!assets/three/examples/jsm/controls/TransformControls.js
+!assets/three/examples/jsm/loaders/
+assets/three/examples/jsm/loaders/*
+!assets/three/examples/jsm/loaders/STLLoader.js
+assets/three/build/three.webgpu*.js
+assets/three/build/three.tsl*.js
+assets/three/build/three.cjs
+assets/three/build/three.module.js

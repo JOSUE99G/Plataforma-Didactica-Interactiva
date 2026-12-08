@@ -6,7 +6,7 @@
    la unión correcta → "Copiar JSON" → pegar en rig-brazo.json.
    ============================================================ */
 
-import * as THREE from "../../three/build/three.module.js";
+import * as THREE from "../../three/build/three.module.min.js";
 
 import { scene } from "./scene.js";
 

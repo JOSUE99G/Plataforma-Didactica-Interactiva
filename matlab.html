@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Plataforma Didáctica</title>
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<title>Plataforma Didáctica</title>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/matlab.css">
 </head>
@@ -50,7 +51,6 @@
                 <li>
                      <a href="progreso.html"><i class="fa-solid fa-chart-line"></i> Mi progreso</a>
                 </li>
-            </ul>
             </ul>
         </nav>
 
@@ -97,6 +97,50 @@
 
     </div>
 
+    <!-- Intro teórica breve: qué es MATLAB en esta plataforma -->
+    <div class="matlab-intro">
+        <i class="fa-solid fa-graduation-cap"></i>
+        <span>
+            <strong>Laboratorio MATLAB:</strong> plataforma de cálculo numérico y lenguaje de
+            programación. Aquí lo usas para <em>calcular</em> (variables, bucles, condicionales)
+            y <em>programar</em> el robot virtual antes de tocar el Dobot físico.
+        </span>
+        <a href="leccion-cinematica.html">Ver la cinemática</a>
+    </div>
+
+    <!-- Prácticas guiadas -->
+    <div class="matlab-ejercicios">
+        <label for="selEjercicio"><i class="fa-solid fa-list-check"></i> Práctica guiada:</label>
+        <select id="selEjercicio">
+            <option value="0">1 · Primeros movimientos</option>
+            <option value="1">2 · Variables y bucle for</option>
+            <option value="2">3 · Condicional y cálculo</option>
+        </select>
+        <button id="btnCargarEjercicio" type="button">Cargar en el editor</button>
+        <span id="ejercicioObjetivo" class="ejercicio-objetivo">Objetivo: iniciar, ir a una pose y volver a casa.</span>
+        <span id="rutaProgreso" class="ruta-progreso" title="Progreso de la ruta MATLAB (se desbloquea al completar cada práctica)">Ruta: ①</span>
+        <button id="btnAyudaComandos" type="button" aria-expanded="false">
+            <i class="fa-solid fa-circle-question"></i> Comandos
+        </button>
+    </div>
+
+    <!-- Referencia rápida de comandos (insertables) -->
+    <div id="matlabAyuda" class="matlab-ayuda" hidden>
+        <p class="ayuda-titulo">Toca un comando para insertarlo en el editor:</p>
+        <div class="ayuda-grid">
+            <button type="button" class="cmd-chip" data-snippet="magician.init()">magician.init()</button>
+            <button type="button" class="cmd-chip" data-snippet="magician.home()">magician.home()</button>
+            <button type="button" class="cmd-chip" data-snippet="magician.ptp(200, 0, 150, 0)">magician.ptp(x, y, z, r)</button>
+            <button type="button" class="cmd-chip" data-snippet="magician.gripper(80)">magician.gripper(0–100)</button>
+            <button type="button" class="cmd-chip" data-snippet="x = 100;">x = 100;</button>
+            <button type="button" class="cmd-chip" data-snippet='disp("Hola")'>disp("…")</button>
+            <button type="button" class="cmd-chip" data-snippet="for i = 1:4&#10;    % cuerpo del bucle&#10;end">for i = 1:4 … end</button>
+            <button type="button" class="cmd-chip" data-snippet="if x &gt; 50&#10;    disp(&quot;grande&quot;)&#10;else&#10;    disp(&quot;pequeño&quot;)&#10;end">if … else … end</button>
+            <button type="button" class="cmd-chip" data-snippet="ang = sqrt(16);">sqrt(16)</button>
+        </div>
+        <p class="ayuda-nota">En MATLAB, <code>%</code> comenta una línea y <code>;</code> separa instrucciones. <code>ptp(x, y, z, r)</code> lleva el efector a coordenadas (mm, grados).</p>
+    </div>
+
     <!-- Área de trabajo -->
 
     <div class="matlab-workspace">
@@ -135,7 +179,10 @@
 
             </div>
 
-            <textarea id="matlabEditor"></textarea>
+            <div class="editor-wrap">
+                <pre id="editorLineas" aria-hidden="true">1</pre>
+                <textarea id="matlabEditor" spellcheck="false" aria-label="Editor de scripts MATLAB"></textarea>
+            </div>
 
         </section>
 
@@ -205,6 +252,7 @@
         <div class="console-title">
 
             Consola MATLAB
+            <span id="pasoActual" class="paso-actual"></span>
 
         </div>
 
@@ -223,24 +271,13 @@ Bienvenido al entorno de simulación.
 </main>
 
     <!-- 🔥 FIREBASE (OBLIGATORIO) -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="assets/vendor/firebase/firebase-app.js"></script>
+    <script src="assets/vendor/firebase/firebase-auth.js"></script>
+    <script src="assets/vendor/firebase/firebase-firestore.js"></script>
     <script src="assets/js/firebase-config.js"></script>
 
-    <!-- 🔥 PROTECCIÓN DE ACCESO -->
-    <script>
-        firebase.auth().onAuthStateChanged((user) => {
-
-            if (!user) {
-                window.location.href = "index.html";
-            } else {
-                document.getElementById("userName").textContent =
-                    "Bienvenido: " + (user.displayName || "Estudiante");
-            }
-
-        });
-    </script>
+    <!-- 🔥 PROTECCIÓN DE ACCESO (compartida) -->
+    <script src="assets/js/guardia-acceso.js"></script>
 
     <!-- 🔥 LOGOUT -->
     <script src="assets/js/logout.js"></script>
